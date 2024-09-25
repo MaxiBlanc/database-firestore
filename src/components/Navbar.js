@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { AiFillCode, AiOutlineSave } from "react-icons/ai";
+import { AiFillCode } from "react-icons/ai";
 import { SiFirebase } from "react-icons/si";
 
 export const Navbar = () => (
