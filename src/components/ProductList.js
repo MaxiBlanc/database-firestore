@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
-import { getWebsites } from "../firebase/api";
-import { WebsiteCard } from "./WebsiteCard";
+import { getProducts } from "../firebase/api";
+import { ProductCard } from "./ProductCard";
 
-export const WebsiteList = () => {
-  const [websites, setWebsites] = useState([]);
+export const ProductList = () => {
+  const [Products, setProducts] = useState([]);
 
   const getLinks = async () => {
-    const querySnapshot = await getWebsites();
+    const querySnapshot = await getProducts();
     // onGetLinks((querySnapshot) => {
     const docs = [];
     querySnapshot.forEach((doc) => {
       docs.push({ ...doc.data(), id: doc.id });
     });
-    setWebsites(docs);
+    setProducts(docs);
     // });
   };
 
@@ -22,9 +22,9 @@ export const WebsiteList = () => {
 
   return (
     <>
-      {websites.map((link) => (
+      {Products.map((link) => (
         <div className="col-md-4" key={link.id}>
-          <WebsiteCard link={link} />
+          <ProductCard link={link} />
         </div>
       ))}
     </>

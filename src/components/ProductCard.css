@@ -1,0 +1,6 @@
+.fixed-size-img {
+    width: 300px; /* Establece el ancho deseado */
+    height: 300px; /* Establece la altura deseada */
+    object-fit: cover; /* Asegura que la imagen se recorte si no mantiene las proporciones */
+  }
+  

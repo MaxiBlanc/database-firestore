@@ -12,7 +12,7 @@ body {
       monospace;
   }
   
-  .card-website:hover {
+  .card-Product:hover {
     background: #121212;
     cursor: pointer;
   }

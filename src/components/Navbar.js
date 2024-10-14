@@ -28,7 +28,7 @@ export const Navbar = () => (
               to="/add"
             >
               <AiFillCode className="me-1" size="1.5rem" />
-              Agregar producto
+              Agregar Producto
             </Link>
           </li>
         </ul>

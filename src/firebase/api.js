@@ -10,12 +10,12 @@ import {
 } from "firebase/firestore";
 import { db } from "./config";
 
-const collectionName = "websites";
+const collectionName = "Products";
 
-export const saveWebsite = (newLink) =>
+export const saveProduct = (newLink) =>
   addDoc(collection(db, collectionName), newLink);
 
-export const updateWebsite = (id, updatedFields) =>
+export const updateProduct = (id, updatedFields) =>
   updateDoc(doc(db, collectionName, id), updatedFields);
 
 export const onGetLinks = (callback) => {
@@ -23,8 +23,8 @@ export const onGetLinks = (callback) => {
   return unsub;
 };
 
-export const getWebsites = () => getDocs(collection(db, collectionName));
+export const getProducts = () => getDocs(collection(db, collectionName));
 
-export const deleteWebsite = (id) => deleteDoc(doc(db, collectionName, id));
+export const deleteProduct = (id) => deleteDoc(doc(db, collectionName, id));
 
-export const getWebsite = (id) => getDoc(doc(db, collectionName, id));
+export const getProduct = (id) => getDoc(doc(db, collectionName, id));

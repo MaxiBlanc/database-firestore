@@ -1,21 +1,21 @@
 import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
-import { saveWebsite, getWebsite, updateWebsite } from "../firebase/api";
+import { saveProduct, getProduct, updateProduct } from "../firebase/api";
 import { useParams, useNavigate } from "react-router-dom";
 
 const initialState = {
   url: "",
   name: "",
-  description: "",
+  stock: 0,
   img: "",
 };
-export const WebsiteForm = (props) => {
-  const [website, setWebsite] = useState(initialState);
+export const ProductForm = (props) => {
+  const [Product, setProduct] = useState(initialState);
   const params = useParams();
   const navigate = useNavigate();
 
   const handleInputChange = ({ target: { name, value } }) =>
-    setWebsite({ ...website, [name]: value });
+    setProduct({ ...Product, [name]: value });
 
   const validURL = (str) => {
     var pattern = new RegExp(
@@ -33,30 +33,28 @@ export const WebsiteForm = (props) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!validURL(website.url))
-      return toast("invalid url", { type: "warning", autoClose: 1000 });
-
     if (!params.id) {
-      await saveWebsite(website);
+      await saveProduct(Product);
       toast("New Link Added", {
         type: "success",
       });
     } else {
-      await updateWebsite(params.id, website);
+      await updateProduct(params.id, Product);
       toast("Updated", {
         type: "success",
       });
+      
     }
 
     // Clean Form
-    setWebsite(initialState);
+    setProduct(initialState);
     navigate("/");
   };
 
   const getLinkById = async (id) => {
     try {
-      const doc = await getWebsite(id);
-      setWebsite({ ...doc.data() });
+      const doc = await getProduct(id);
+      setProduct({ ...doc.data() });
     } catch (error) {
       console.error(error);
     }
@@ -71,8 +69,9 @@ export const WebsiteForm = (props) => {
   return (
     <div className="col-md-4 offset-md-4">
       <form onSubmit={handleSubmit} className="card card-body bg-secondary">
+        {/*
         <label htmlFor="url">Paste your URL</label>
-        <div className="input-group mb-3">
+         <div className="input-group mb-3">
           <div className="input-group-text bg-dark">
             <i className="material-icons">insert_link</i>
           </div>
@@ -80,52 +79,64 @@ export const WebsiteForm = (props) => {
             type="text"
             className="form-control"
             placeholder="https://someurl.xyz"
-            value={website.url}
+            value={Product.url}
             name="url"
             onChange={handleInputChange}
           />
-        </div>
+        </div> */}
 
-        <label htmlFor="name">Website Name:</label>
+        <label htmlFor="name">Product Name:</label>
         <div className="input-group">
           <div className="input-group-text bg-dark">
             <i className="material-icons">create</i>
           </div>
           <input
             type="text"
-            value={website.name}
+            value={Product.name}
             name="name"
-            placeholder="Website Name"
+            placeholder="Product Name"
             className="form-control mb-3"
             onChange={handleInputChange}
           />
         </div>
 
-        <label htmlFor="description">Write a Description:</label>
-        <textarea
-          rows="3"
-          className="form-control mb-3"
-          placeholder="Write a Description"
-          name="description"
-          value={website.description}
-          onChange={handleInputChange}
-        ></textarea>
+        <label htmlFor="stock">Product Stock:</label>
+        <div className="input-group">
+          <div className="input-group-text bg-dark">
+            <i className="material-icons">create</i>
+          </div>
+          <input
+            type="number"
+            value={Product.stock}
+            name="stock"
+            placeholder="Product stock"
+            className="form-control mb-3"
+            onChange={handleInputChange}
+          />
+        </div>
 
 <label htmlFor="img">Enter an image URL:</label>
+<div className="input-group">
+
+<div className="input-group-text bg-dark">
+            <i className="material-icons">insert_link</i>
+          </div>
 <input
   type="text"
   className="form-control mb-3"
   placeholder="Enter image URL"
   name="img"
-  value={website.img}
+  value={Product.img}
   onChange={handleInputChange}
 />
+  </div>
 
+<br></br>
         <button
           className="btn btn-primary btn-block"
-          disabled={!website.url || !website.name}
+          disabled={!Product.stock || !Product.name}
         >
-          {props.currentId === "" ? "Save" : "Update"}
+          {props.currentId === "" ? "Guardar" : "Agregar"}
         </button>
       </form>
     </div>
