@@ -1,38 +1,65 @@
 import { Link } from "react-router-dom";
-import { AiFillCode } from "react-icons/ai";
 import { SiFirebase } from "react-icons/si";
+import React, { useContext } from "react";
+import { CartContext } from "../context/CartContext"; // Asegúrate de tener un contexto para el carrito
+import "./navbar.css";
 
-export const Navbar = () => (
-  <nav className="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div className="container">
-      <Link className="navbar-brand d-flex" to="/">
-        <SiFirebase size="1.5rem" className="me-2" />
-        NamePagina
+const Cart = () => {
+  const { cartItems } = useContext(CartContext);
+  const totalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
+
+  return (
+    <div className="cart-icon">
+      <Link className="d-flex align-items-center btn btn-primary shadow-none" to="/cart">
+        <i className="material-icons">shopping_cart</i>
+        {totalItems > 0 && <span className="cart-count">{totalItems}</span>}
+        Carrito
       </Link>
-      <button
-        className="navbar-toggler"
-        type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#navbarNav"
-        aria-controls="navbarNav"
-        aria-expanded="false"
-        aria-label="Toggle navigation"
-      >
-        <span className="navbar-toggler-icon"></span>
-      </button>
-      <div className="collapse navbar-collapse" id="navbarNav">
-        <ul className="navbar-nav ms-auto">
-          <li className="nav-item">
-            <Link
-              className="d-flex align-items-center btn btn-primary shadow-none"
-              to="/add"
-            >
-              <AiFillCode className="me-1" size="1.5rem" />
-              Agregar Producto
-            </Link>
-          </li>
-        </ul>
-      </div>
     </div>
-  </nav>
-);
+  );
+};
+
+const Orders = () => {
+  return (
+    <div className="cart-icon">
+      <Link className="d-flex align-items-center btn btn-primary shadow-none" to="/orders">
+        <i className="material-icons">style</i>
+        Pedidos
+      </Link>
+    </div>
+  );
+};
+
+export const Navbar = ({ onFilterChange }) => {
+  const handleActionChange = (e) => {
+    const action = e.target.value;
+    if (action) {
+      // Redirigir a la página correspondiente
+      window.location.href = action;
+    }
+  };
+
+  return (
+    <nav className="navbar navbar-expand-lg navbar-dark bg-dark">
+      <div className="container">
+        <Link className="navbar-brand d-flex" to="/">
+          <SiFirebase size="1.5rem" className="me-2" />
+          NamePagina
+        </Link>
+        <div className="dropdown">
+          <select
+            name="actions"
+            className="form-select mb-3 text-bg-primary bg-opacity-75"
+            onChange={handleActionChange}
+          >
+            <option value="">Seleccionar Acción</option>
+            <option value="/add">Agregar Producto</option>
+            <option value="/add-client">Agregar Cliente</option>
+            <option value="/orders">Pedidos</option>
+          </select>
+        </div>
+          <Cart />
+      </div>
+    </nav>
+  );
+};

@@ -1,31 +1,35 @@
 import { deleteProduct } from "../firebase/api";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { useContext } from "react";
+import { CartContext } from "../context/CartContext"; // Importa el contexto del carrito
 import "./ProductCard.css";
 
-export function ProductCard({ link }) {
+export function ProductCard({ product }) {
   const navigate = useNavigate();
+  const { addToCart } = useContext(CartContext); // Obtiene la función para agregar al carrito
 
-  const onDeleteLink = async (id) => {
-    if (window.confirm("are you sure you want to delete this link?")) {
+  const onDeleteProduct = async (id) => {
+    if (window.confirm("Are you sure you want to delete this product?")) {
       await deleteProduct(id);
-      toast("Link Removed Successfully", {
+      toast("Product Removed Successfully", {
         type: "error",
         autoClose: 2000,
       });
     }
   };
+
   const handleRefresh = () => {
     setTimeout(() => {
       window.location.reload(); // Recargar la página después de 2 segundos
-  }, 2000);
-};
+    }, 2000);
+  };
 
   return (
     <div
-      className="card mb-3 card-Product"
-      key={link.id}
-      onClick={() => navigate(`/edit/${link.id}`)}
+      className="card mb-3 card-product"
+      key={product.id}
+      onClick={() => navigate(`/edit/${product.id}`)}
     >
       <div className="card-body">
         <div className="d-flex justify-content-end">
@@ -33,25 +37,40 @@ export function ProductCard({ link }) {
             className="btn btn-danger btn-sm d-flex align-items-center"
             onClick={(e) => {
               e.stopPropagation();
-              onDeleteLink(link.id);
-              handleRefresh("/");
+              onDeleteProduct(product.id);
+              handleRefresh(); // Corrección aquí
             }}
           >
             <i className="material-icons">close</i>
           </button>
         </div>
-      <div className="d-flex justify-content-center">
-          <h4>{link.name}</h4>
-          </div>
-       {/* <a href={link.url} target="_blank" rel="noopener noreferrer">
-          Go to Product
-          </a> */}
-          <div className="d-flex justify-content-center">
-    <img src={link.img} alt="Descripción de la imagen" className="img-fluid fixed-size-img" />
-          </div>
-    <div className="d-flex justify-content-center">
-          <h4>Stock: {link.stock}</h4>
-    </div>
+        <div className="d-flex justify-content-center">
+          <h4>{product.name}</h4>
+        </div>
+        <div className="d-flex justify-content-center">
+          <img
+            src={product.img ? product.img : "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWQx1cD1oLw3I6vLGw9XrTWzE-7pFjo9x7_Q&s"}
+            alt="Descripción de la imagen"
+            className="img-fluid fixed-size-img"
+          />
+        </div>
+        <div className="d-flex justify-content-center">
+          <h4>Stock: {product.stock}</h4>
+        </div>
+        <div className="d-flex justify-content-center">
+          <h4>Price: ${product.price}</h4>
+        </div>
+        <div className="d-flex justify-content-center">
+          <button 
+            className="btn btn-primary d-flex align-items-center justify-content-center" 
+            onClick={(e) => {
+              e.stopPropagation(); // Evita que se dispare el evento de navegación
+              addToCart({ ...product, quantity: 1 }); // Agrega al carrito con cantidad inicial 1
+            }}
+          >
+            <i className="material-icons">add_shopping_cart</i> Agregar al carrito
+          </button>
+        </div>
       </div>
     </div>
   );

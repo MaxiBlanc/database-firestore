@@ -3,10 +3,10 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Outlet } from "react-router-dom";
 
-function Layout() {
+function Layout({ onFilterChange }) {
   return (
     <>
-      <Navbar />
+      <Navbar onFilterChange={onFilterChange} /> 
       <div className="container p-4">
         <div className="row">
           <Outlet />

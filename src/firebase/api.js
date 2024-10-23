@@ -10,21 +10,34 @@ import {
 } from "firebase/firestore";
 import { db } from "./config";
 
-const collectionName = "Products";
+const productsCollection = "Products";
+const ordersCollection = "Orders";
 
-export const saveProduct = (newLink) =>
-  addDoc(collection(db, collectionName), newLink);
+
+export const saveClient = (clientData) =>
+  addDoc(collection(db, "Clients"), clientData); // Cambia "Clients" por el nombre de la colección que quieras usar
+
+// Funciones para productos
+export const saveProduct = (newProduct) =>
+  addDoc(collection(db, productsCollection), newProduct);
 
 export const updateProduct = (id, updatedFields) =>
-  updateDoc(doc(db, collectionName, id), updatedFields);
+  updateDoc(doc(db, productsCollection, id), updatedFields);
 
-export const onGetLinks = (callback) => {
-  const unsub = onSnapshot(collection(db, collectionName), callback);
+export const onGetProduct = (callback) => {
+  const unsub = onSnapshot(collection(db, productsCollection), callback);
   return unsub;
 };
 
-export const getProducts = () => getDocs(collection(db, collectionName));
+export const getProducts = () => getDocs(collection(db, productsCollection));
 
-export const deleteProduct = (id) => deleteDoc(doc(db, collectionName, id));
+export const deleteProduct = (id) => deleteDoc(doc(db, productsCollection, id));
 
-export const getProduct = (id) => getDoc(doc(db, collectionName, id));
+export const getProduct = (id) => getDoc(doc(db, productsCollection, id));
+
+// Funciones para pedidos
+export const saveOrder = (orderDetails) =>
+  addDoc(collection(db, ordersCollection), orderDetails);
+
+// Nueva función para obtener los pedidos
+export const getOrders = () => getDocs(collection(db, ordersCollection));

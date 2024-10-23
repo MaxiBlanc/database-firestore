@@ -1,32 +1,62 @@
-import { useEffect, useState } from "react";
-import { getProducts } from "../firebase/api";
+import React, { useState, useEffect } from "react";
+import { getProducts } from "../firebase/api"; // Asegúrate de que esta ruta sea correcta
 import { ProductCard } from "./ProductCard";
 
-export const ProductList = () => {
-  const [Products, setProducts] = useState([]);
+export const ProductList = ({ filterBrand, onFilterChange }) => { // Añadido onFilterChange como prop
+  const [products, setProducts] = useState([]);
+  const [selectedBrand, setSelectedBrand] = useState("todos");
 
-  const getLinks = async () => {
+  const getProduct = async () => {
     const querySnapshot = await getProducts();
-    // onGetLinks((querySnapshot) => {
     const docs = [];
     querySnapshot.forEach((doc) => {
       docs.push({ ...doc.data(), id: doc.id });
     });
     setProducts(docs);
-    // });
   };
 
   useEffect(() => {
-    getLinks();
+    getProduct();
   }, []);
+
+  const handleBrandChange = (e) => {
+    const brand = e.target.value;
+    setSelectedBrand(brand);
+    if (onFilterChange) {
+      onFilterChange(brand); // Llama a onFilterChange para filtrar
+    }
+  };
+
+  const filteredProducts =
+    selectedBrand && selectedBrand !== "todos"
+      ? products.filter((product) => product.brand === selectedBrand)
+      : products; // Si se selecciona "todos", muestra todos los productos
 
   return (
     <>
-      {Products.map((link) => (
-        <div className="col-md-4" key={link.id}>
-          <ProductCard link={link} />
-        </div>
-      ))}
+      <div className="d-flex justify-content-center mb-3">
+        <select
+          name="brand"
+          className="form-select mb-3 text-bg-primary bg-opacity-75"
+          value={selectedBrand}
+          style={{ width: "200px" }}
+          onChange={handleBrandChange}
+        >
+          <option value="todos">Todos</option>
+          <option value="marca-a">Marca A</option>
+          <option value="marca-b">Marca B</option>
+          <option value="marca-c">Marca C</option>
+          <option value="marca-d">Marca D</option>
+          <option value="marca-e">Marca E</option>
+        </select>
+      </div>
+      <div className="row">
+        {filteredProducts.map((product) => (
+          <div className="col-md-4" key={product.id}>
+            <ProductCard product={product} />
+          </div>
+        ))}
+      </div>
     </>
   );
 };
