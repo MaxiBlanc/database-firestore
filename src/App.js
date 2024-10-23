@@ -21,7 +21,7 @@ function App() {
         <Route path="/" element={<Layout onFilterChange={handleFilterChange} />}>
           <Route 
             path="/" 
-            element={<ProductList filterBrand={filterBrand} />}/>
+            element={<ProductList filterBrand={filterBrand} />} />
           <Route path="add" element={<ProductForm />} />
           <Route path="edit/:id" element={<ProductForm />} />
           <Route path="cart" element={<Cart />} />

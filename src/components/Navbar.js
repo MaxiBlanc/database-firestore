@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { SiFirebase } from "react-icons/si";
 import React, { useContext } from "react";
-import AddClientForm from "./components/AddClientForm"; 
 import { CartContext } from "../context/CartContext"; // Asegúrate de tener un contexto para el carrito
 import "./navbar.css";
 
@@ -20,16 +19,16 @@ const Cart = () => {
   );
 };
 
-// const Orders = () => {
-//   return (
-//     <div className="cart-icon">
-//       <Link className="d-flex align-items-center btn btn-primary shadow-none" to="/orders">
-//         <i className="material-icons">style</i>
-//         Pedidos
-//       </Link>
-//     </div>
-//   );
-// };
+const Orders = () => {
+  return (
+    <div className="cart-icon">
+      <Link className="d-flex align-items-center btn btn-primary shadow-none" to="/orders">
+        <i className="material-icons">style</i>
+        Pedidos
+      </Link>
+    </div>
+  );
+};
 
 export const Navbar = ({ onFilterChange }) => {
   const handleActionChange = (e) => {
@@ -60,7 +59,7 @@ export const Navbar = ({ onFilterChange }) => {
           </select>
         </div>
         <Cart />
-        <AddClientForm />
+        <Orders />
       </div>
     </nav>
   );
