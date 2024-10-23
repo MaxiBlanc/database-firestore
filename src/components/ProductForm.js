@@ -67,7 +67,7 @@ export const ProductForm = (props) => {
     if (params.id) {
       getProductById(params.id);
     }
-  }, [params.id, getProductById ]); // MODIFICADO: Solo usar params.id
+  }, []); // MODIFICADO: Solo usar params.id
 
   return (
     <div className="col-md-4 offset-md-4">
