@@ -7,8 +7,8 @@ const initialState = {
   name: "",
   stock: 0,
   img: "",
-  price: 0, // Nuevo campo para el precio
-  brand: "", // Nuevo campo para la marca
+  price: 0,
+  brand: "",
 };
 
 export const ProductForm = (props) => {
@@ -55,7 +55,7 @@ export const ProductForm = (props) => {
         setProduct({ ...doc.data() });
       } else {
         toast("Producto no encontrado", { type: "error" });
-        navigate("/"); // Redirigir si el producto no existe
+        navigate("/");
       }
     } catch (error) {
       console.error("Error al obtener el producto:", error);
@@ -67,7 +67,7 @@ export const ProductForm = (props) => {
     if (params.id) {
       getProductById(params.id);
     }
-  }, [params.id, getProductById]); // Agregar getProductById aquí
+  }, [params.id]); // MODIFICADO: Solo usar params.id
 
   return (
     <div className="col-md-4 offset-md-4">
@@ -91,7 +91,7 @@ export const ProductForm = (props) => {
         <div className="input-group">
           <div className="input-group-text bg-dark">
             <i className="material-icons">create</i>
-          </div> 
+          </div>
           <input
             type="number"
             value={Product.stock}
