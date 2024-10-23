@@ -51,15 +51,9 @@ export const ProductForm = (props) => {
   const getProductById = async (id) => {
     try {
       const doc = await getProduct(id);
-      if (doc.exists()) {
-        setProduct({ ...doc.data() });
-      } else {
-        toast("Producto no encontrado", { type: "error" });
-        navigate("/");
-      }
+      setProduct({ ...doc.data() });
     } catch (error) {
-      console.error("Error al obtener el producto:", error);
-      toast("Error al obtener el producto", { type: "error" });
+      console.error(error);
     }
   };
 
@@ -67,7 +61,7 @@ export const ProductForm = (props) => {
     if (params.id) {
       getProductById(params.id);
     }
-  }, []); // MODIFICADO: Solo usar params.id
+  }, [params.id]);
 
   return (
     <div className="col-md-4 offset-md-4">
