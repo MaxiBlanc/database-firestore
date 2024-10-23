@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { SiFirebase } from "react-icons/si";
 import React, { useContext } from "react";
+import AddClientForm from "./components/AddClientForm"; 
 import { CartContext } from "../context/CartContext"; // Asegúrate de tener un contexto para el carrito
 import "./navbar.css";
 
@@ -59,6 +60,7 @@ export const Navbar = ({ onFilterChange }) => {
           </select>
         </div>
         <Cart />
+        <AddClientForm />
       </div>
     </nav>
   );
