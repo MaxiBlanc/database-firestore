@@ -19,16 +19,16 @@ const Cart = () => {
   );
 };
 
-const Orders = () => {
-  return (
-    <div className="cart-icon">
-      <Link className="d-flex align-items-center btn btn-primary shadow-none" to="/orders">
-        <i className="material-icons">style</i>
-        Pedidos
-      </Link>
-    </div>
-  );
-};
+// const Orders = () => {
+//   return (
+//     <div className="cart-icon">
+//       <Link className="d-flex align-items-center btn btn-primary shadow-none" to="/orders">
+//         <i className="material-icons">style</i>
+//         Pedidos
+//       </Link>
+//     </div>
+//   );
+// };
 
 export const Navbar = ({ onFilterChange }) => {
   const handleActionChange = (e) => {

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import { saveProduct, getProduct, updateProduct } from "../firebase/api";
 import { useParams, useNavigate } from "react-router-dom";
@@ -7,11 +7,11 @@ const initialState = {
   name: "",
   stock: 0,
   img: "",
-  price: 0,
-  brand: "",
+  price: 0, // Nuevo campo para el precio
+  brand: "", // Nuevo campo para la marca
 };
 
-export const ProductForm = () => {
+export const ProductForm = (props) => {
   const [Product, setProduct] = useState(initialState);
   const params = useParams();
   const navigate = useNavigate();
@@ -22,6 +22,7 @@ export const ProductForm = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    // Verificar si el campo de imagen está vacío
     if (!Product.img) {
       setProduct((prevState) => ({
         ...prevState,
@@ -38,6 +39,7 @@ export const ProductForm = () => {
         toast("Producto actualizado", { type: "success" });
       }
 
+      // Limpiar el formulario
       setProduct(initialState);
       navigate("/");
     } catch (error) {
@@ -53,7 +55,7 @@ export const ProductForm = () => {
         setProduct({ ...doc.data() });
       } else {
         toast("Producto no encontrado", { type: "error" });
-        navigate("/");
+        navigate("/"); // Redirigir si el producto no existe
       }
     } catch (error) {
       console.error("Error al obtener el producto:", error);
@@ -65,7 +67,7 @@ export const ProductForm = () => {
     if (params.id) {
       getProductById(params.id);
     }
-  }, [params.id]);
+  }, [params.id, getProductById]); // Agregar getProductById aquí
 
   return (
     <div className="col-md-4 offset-md-4">
@@ -89,7 +91,7 @@ export const ProductForm = () => {
         <div className="input-group">
           <div className="input-group-text bg-dark">
             <i className="material-icons">create</i>
-          </div>
+          </div> 
           <input
             type="number"
             value={Product.stock}
