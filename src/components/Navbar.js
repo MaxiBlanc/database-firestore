@@ -58,7 +58,7 @@ export const Navbar = ({ onFilterChange }) => {
             <option value="/orders">Pedidos</option>
           </select>
         </div>
-          <Cart />
+        <Cart />
       </div>
     </nav>
   );

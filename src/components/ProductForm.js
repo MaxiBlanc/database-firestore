@@ -7,11 +7,11 @@ const initialState = {
   name: "",
   stock: 0,
   img: "",
-  price: 0, // Nuevo campo para el precio
-  brand: "", // Nuevo campo para la marca
+  price: 0,
+  brand: "",
 };
 
-export const ProductForm = (props) => {
+export const ProductForm = () => {
   const [Product, setProduct] = useState(initialState);
   const params = useParams();
   const navigate = useNavigate();
@@ -22,7 +22,6 @@ export const ProductForm = (props) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Verificar si el campo de imagen está vacío
     if (!Product.img) {
       setProduct((prevState) => ({
         ...prevState,
@@ -39,7 +38,6 @@ export const ProductForm = (props) => {
         toast("Producto actualizado", { type: "success" });
       }
 
-      // Limpiar el formulario
       setProduct(initialState);
       navigate("/");
     } catch (error) {
@@ -55,7 +53,7 @@ export const ProductForm = (props) => {
         setProduct({ ...doc.data() });
       } else {
         toast("Producto no encontrado", { type: "error" });
-        navigate("/"); // Redirigir si el producto no existe
+        navigate("/");
       }
     } catch (error) {
       console.error("Error al obtener el producto:", error);
