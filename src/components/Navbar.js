@@ -31,13 +31,13 @@ const Orders = () => {
 };
 
 export const Navbar = ({ onFilterChange }) => {
-  const handleActionChange = (e) => {
-    const action = e.target.value;
-    if (action) {
-      // Redirigir a la página correspondiente
-      window.location.href = action;
-    }
-  };
+  // const handleActionChange = (e) => {
+  //   const action = e.target.value;
+  //   if (action) {
+  //     // Redirigir a la página correspondiente
+  //     window.location.href = action;
+  //   }
+  // };
 
   return (
     <nav className="navbar navbar-expand-lg navbar-dark bg-dark">
