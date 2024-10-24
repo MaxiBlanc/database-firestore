@@ -9,24 +9,20 @@ const Cart = () => {
   const totalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
 
   return (
-    <div className="cart-icon">
-      <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="/cart" style={{ width: "180px", height: "50px" }}>
+      <Link className="d-flex align-items-center position-relative btn btn-primary shadow-none justify-content-center" to="/cart" style={{ width: "180px", height: "50px" }}>
         <i className="material-icons">shopping_cart</i>
-        {totalItems > 0 && <span className="cart-count">{totalItems}</span>}
+        {totalItems > 0 && <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{totalItems}</span>}
         Carrito
       </Link>
-    </div>
   );
 };
 
 const Orders = () => {
   return (
-    <div className="cart-icon">
       <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="/orders" style={{ width: "180px", height: "50px" }}>
         <i className="material-icons">style</i>
         Pedidos
       </Link>
-    </div>
   );
 };
 
@@ -41,24 +37,24 @@ export const Navbar = () => {
 
         {/* Botones de la primera fila */}
         <div className="row w-100 justify-content-between mt-3 align-items-center">
-          <div className="col-6 d-flex justify-content-start">
+          <div className="col-6 d-flex justify-content-evenly">
             <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="add-client" style={{ width: "180px", height: "50px" }}>
             <i className="material-icons">person_add</i> Cliente
             </Link>
           </div>
-          <div className="col-6 d-flex justify-content-end">
+          <div className="col-6 d-flex justify-content-evenly">
           <Cart />
           </div>
         </div>
-
-        {/* Botones de la segunda fila */}
-        <div className="row w-100 justify-content-between mt-3 align-items-center" >
-          <div className="col-6 d-flex justify-content-start">
+          
+        {/* Botones de la primera fila */}
+        <div className="row w-100 justify-content-between mt-3 align-items-center">
+          <div className="col-6 d-flex justify-content-evenly">
           <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="add" style={{ width: "180px", height: "50px" }}>
           <i className="material-icons">add_circle_outline</i> Producto
             </Link>
           </div>
-          <div className="col-6 text-center d-flex justify-content-end">
+          <div className="col-6 d-flex justify-content-evenly">
             <Orders />
           </div>
         </div>
