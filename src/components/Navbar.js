@@ -55,9 +55,20 @@ export const Navbar = ({ onFilterChange }) => {
             <option value="">Seleccionar Acción</option>
             <option value="/add">Agregar Producto</option>
             <option value="/add-client">Agregar Cliente</option>
-            <option value="/orders">Pedidos</option>
+            <option value="orders">Pedidos</option>
           </select>
         </div>
+        <div className="cart-icon">
+          <li className="nav-item">
+            <Link
+              className="d-flex align-items-center btn btn-primary shadow-none"
+              to="add"
+              > 
+              <i className="material-icons">add_circle_outline</i> 
+              Agregar Producto
+            </Link>
+          </li>
+              </div>
         <Cart />
         <Orders />
       </div>
