@@ -46,18 +46,17 @@ export const Navbar = ({ onFilterChange }) => {
           <SiFirebase size="1.5rem" className="me-2" />
           NamePagina
         </Link>
-        <div className="dropdown">
-          <select
-            name="actions"
-            className="form-select mb-3 text-bg-primary bg-opacity-75"
-            onChange={handleActionChange}
-          >
-            <option value="">Seleccionar Acción</option>
-            <option value="/add">Agregar Producto</option>
-            <option value="/add-client">Agregar Cliente</option>
-            <option value="orders">Pedidos</option>
-          </select>
-        </div>
+        <div className="cart-icon">
+          <li className="nav-item">
+            <Link
+              className="d-flex align-items-center btn btn-primary shadow-none"
+              to="add-client"
+              > 
+              <i className="material-icons">add_circle_outline</i> 
+              Agregar Cliente
+            </Link>
+          </li>
+              </div>
         <div className="cart-icon">
           <li className="nav-item">
             <Link
