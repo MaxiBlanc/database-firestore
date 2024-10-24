@@ -10,7 +10,7 @@ const Cart = () => {
 
   return (
     <div className="cart-icon">
-      <Link className="d-flex align-items-center btn btn-primary shadow-none" to="/cart">
+      <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="/cart" style={{ width: "180px", height: "50px" }}>
         <i className="material-icons">shopping_cart</i>
         {totalItems > 0 && <span className="cart-count">{totalItems}</span>}
         Carrito
@@ -22,7 +22,7 @@ const Cart = () => {
 const Orders = () => {
   return (
     <div className="cart-icon">
-      <Link className="d-flex align-items-center btn btn-primary shadow-none" to="/orders">
+      <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="/orders" style={{ width: "180px", height: "50px" }}>
         <i className="material-icons">style</i>
         Pedidos
       </Link>
@@ -30,46 +30,38 @@ const Orders = () => {
   );
 };
 
-export const Navbar = ({ onFilterChange }) => {
-  // const handleActionChange = (e) => {
-  //   const action = e.target.value;
-  //   if (action) {
-  //     // Redirigir a la página correspondiente
-  //     window.location.href = action;
-  //   }
-  // };
-
+export const Navbar = () => {
   return (
-    <nav className="navbar navbar-expand-lg navbar-dark bg-dark">
-      <div className="container">
-        <Link className="navbar-brand d-flex" to="/">
-          <SiFirebase size="1.5rem" className="me-2" />
+    <nav className="navbar navbar-dark bg-dark navbar-custom">
+      <div className="container d-flex flex-column align-items-center">
+        <Link className="navbar-brand d-flex align-items-center justify-content-center" to="/">
+          <SiFirebase size="2rem" className="me-2" />
           NamePagina
         </Link>
-        <div className="cart-icon">
-          <li className="nav-item">
-            <Link
-              className="d-flex align-items-center btn btn-primary shadow-none"
-              to="add-client"
-              > 
-              <i className="material-icons">add_circle_outline</i> 
-              Agregar Cliente
+
+        {/* Botones de la primera fila */}
+        <div className="row w-100 justify-content-between mt-3 align-items-center">
+          <div className="col-6 d-flex justify-content-start">
+            <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="add-client" style={{ width: "180px", height: "50px" }}>
+            <i className="material-icons">person_add</i> Cliente
             </Link>
-          </li>
-              </div>
-        <div className="cart-icon">
-          <li className="nav-item">
-            <Link
-              className="d-flex align-items-center btn btn-primary shadow-none"
-              to="add"
-              > 
-              <i className="material-icons">add_circle_outline</i> 
-              Agregar Producto
+          </div>
+          <div className="col-6 d-flex justify-content-end">
+          <Cart />
+          </div>
+        </div>
+
+        {/* Botones de la segunda fila */}
+        <div className="row w-100 justify-content-between mt-3 align-items-center" >
+          <div className="col-6 d-flex justify-content-start">
+          <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="add" style={{ width: "180px", height: "50px" }}>
+          <i className="material-icons">add_circle_outline</i> Producto
             </Link>
-          </li>
-              </div>
-        <Cart />
-        <Orders />
+          </div>
+          <div className="col-6 text-center d-flex justify-content-end">
+            <Orders />
+          </div>
+        </div>
       </div>
     </nav>
   );
