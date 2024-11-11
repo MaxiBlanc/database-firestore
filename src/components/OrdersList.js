@@ -9,7 +9,7 @@ const OrdersList = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filteredOrders, setFilteredOrders] = useState([]);
   const [selectedClient, setSelectedClient] = useState(null);
-  const [startDate, setStartDate] = useState("2024-01-01"); // Inicializa en 1 de enero de 2024
+  const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [deliveryFilter, setDeliveryFilter] = useState("all");
@@ -29,11 +29,6 @@ const OrdersList = () => {
     setClients([...new Set(clientList)]);
   }, [orders]); // 'orders' es la dependencia para 'fetchClients'
 
-  useEffect(() => {
-    const today = new Date().toISOString().split('T')[0]; // Obtiene la fecha de hoy en formato "YYYY-MM-DD"
-    setEndDate(today); // Inicializa el estado endDate con la fecha actual
-  }, []);
-  
 
   useEffect(() => {
     fetchOrders();
@@ -60,6 +55,7 @@ const OrdersList = () => {
     const [day, month, year] = dateString.split('/');
     return new Date(`${year}-${month}-${day}`);
   };
+
   
   const applyFilters = useCallback(() => {
     let filtered = orders;
@@ -72,19 +68,17 @@ const OrdersList = () => {
   
     if (startDate) {
       const start = new Date(startDate);
-      const startDateISO = start.toISOString().split('T')[0];  // Convertir a YYYY-MM-DD
       filtered = filtered.filter(order => {
-        const orderDate = convertToDate(order.date).toISOString().split('T')[0];  // Asegúrate de convertir la fecha del pedido también
-        return orderDate >= startDateISO;
+        const orderDate = convertToDate(order.date);
+        return orderDate >= start;
       });
     }
   
     if (endDate) {
       const end = new Date(endDate);
-      const endDateISO = end.toISOString().split('T')[0];  // Convertir a YYYY-MM-DD
       filtered = filtered.filter(order => {
-        const orderDate = convertToDate(order.date).toISOString().split('T')[0];  // Asegúrate de convertir la fecha del pedido también
-        return orderDate <= endDateISO;
+        const orderDate = convertToDate(order.date);
+        return orderDate <= end;
       });
     }
   
@@ -102,7 +96,6 @@ const OrdersList = () => {
   
     setFilteredOrders(filtered);
   }, [orders, selectedClient, startDate, endDate, paymentFilter, deliveryFilter]);
-  
   
 
   useEffect(() => {
