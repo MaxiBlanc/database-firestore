@@ -3,10 +3,11 @@ import { SiFirebase } from "react-icons/si";
 import React, { useContext } from "react";
 import { CartContext } from "../context/CartContext"; // Asegúrate de tener un contexto para el carrito
 import "./navbar.css";
+import imagedg from "../logo.png";
 
 const Cart = () => {
   const { cartItems } = useContext(CartContext);
-  const totalItems = cartItems.reduce((total, item) => total + item.quantity, 0);
+  const totalItems = cartItems.length; //   cart.Itemsreduce((total, item) => total + item.quantity, 0)//para contar todos los del carrito
 
   return (
       <Link className="d-flex align-items-center position-relative btn btn-primary shadow-none justify-content-center" to="/cart" style={{ width: "180px", height: "50px" }}>
@@ -31,8 +32,7 @@ export const Navbar = () => {
     <nav className="navbar navbar-dark bg-dark navbar-custom">
       <div className="container d-flex flex-column align-items-center">
         <Link className="navbar-brand d-flex align-items-center justify-content-center" to="/">
-          <SiFirebase size="2rem" className="me-2" />
-          NamePagina
+        <img src={imagedg} className="img-fluid" style={{ width: "10%", height: "auto" }} />
         </Link>
 
         {/* Botones de la primera fila */}

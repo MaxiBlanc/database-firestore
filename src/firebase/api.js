@@ -13,6 +13,24 @@ import { db } from "./config";
 const productsCollection = "Products";
 const ordersCollection = "Orders";
 
+export const getClients = async () => {
+  const clientsRef = collection(db, 'Clients');
+  const clientSnapshot = await getDocs(clientsRef);
+  const clientList = clientSnapshot.docs.map(doc => ({
+    id: doc.id,
+    name: doc.data().name,
+  }));
+  return clientList;
+};
+
+export const updateOrderStatus = async (orderId, status) => {
+  try {
+    const orderRef = db.collection("orders").doc(orderId); // Suponiendo que los pedidos están en la colección "orders"
+    await orderRef.update(status); // Actualiza el campo de estado
+  } catch (error) {
+    console.error("Error actualizando el estado del pedido: ", error);
+  }
+};
 
 export const saveClient = (clientData) =>
   addDoc(collection(db, "Clients"), clientData); // Cambia "Clients" por el nombre de la colección que quieras usar

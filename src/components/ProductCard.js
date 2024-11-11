@@ -1,8 +1,8 @@
-import { deleteProduct } from "../firebase/api";
-import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
 import { useContext } from "react";
 import { CartContext } from "../context/CartContext"; // Importa el contexto del carrito
+import { toast } from "react-toastify";
+import { deleteProduct } from "../firebase/api";
+import { useNavigate } from "react-router-dom";
 import "./ProductCard.css";
 
 export function ProductCard({ product }) {
@@ -23,6 +23,14 @@ export function ProductCard({ product }) {
     setTimeout(() => {
       window.location.reload(); // Recargar la página después de 2 segundos
     }, 2000);
+  };
+
+  const handleAddToCart = () => {
+    if (product.stock <= 0) {
+      alert(`No hay stock disponible de ${product.name}.`);
+    } else {
+      addToCart({ ...product, quantity: 1 });
+    }
   };
 
   return (
@@ -61,11 +69,11 @@ export function ProductCard({ product }) {
           <h4>Price: ${product.price}</h4>
         </div>
         <div className="d-flex justify-content-center">
-          <button 
-            className="btn btn-primary d-flex align-items-center justify-content-center" 
+          <button
+            className="btn btn-primary d-flex align-items-center justify-content-center"
             onClick={(e) => {
               e.stopPropagation(); // Evita que se dispare el evento de navegación
-              addToCart({ ...product, quantity: 1 }); // Agrega al carrito con cantidad inicial 1
+              handleAddToCart(); // Agregar al carrito
             }}
           >
             <i className="material-icons">add_shopping_cart</i> Agregar al carrito
