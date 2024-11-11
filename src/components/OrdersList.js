@@ -55,7 +55,7 @@ const OrdersList = () => {
     const [day, month, year] = dateString.split('/');
     return new Date(`${year}-${month}-${day}`);
   };
-
+  
   const applyFilters = useCallback(() => {
     let filtered = orders;
   
@@ -67,17 +67,19 @@ const OrdersList = () => {
   
     if (startDate) {
       const start = new Date(startDate);
+      const startDateISO = start.toISOString().split('T')[0];  // Convertir a YYYY-MM-DD
       filtered = filtered.filter(order => {
-        const orderDate = convertToDate(order.date);
-        return orderDate >= start;
+        const orderDate = convertToDate(order.date).toISOString().split('T')[0];  // Asegúrate de convertir la fecha del pedido también
+        return orderDate >= startDateISO;
       });
     }
   
     if (endDate) {
       const end = new Date(endDate);
+      const endDateISO = end.toISOString().split('T')[0];  // Convertir a YYYY-MM-DD
       filtered = filtered.filter(order => {
-        const orderDate = convertToDate(order.date);
-        return orderDate <= end;
+        const orderDate = convertToDate(order.date).toISOString().split('T')[0];  // Asegúrate de convertir la fecha del pedido también
+        return orderDate <= endDateISO;
       });
     }
   
@@ -95,6 +97,7 @@ const OrdersList = () => {
   
     setFilteredOrders(filtered);
   }, [orders, selectedClient, startDate, endDate, paymentFilter, deliveryFilter]);
+  
   
 
   useEffect(() => {
