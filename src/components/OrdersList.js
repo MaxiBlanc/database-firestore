@@ -9,7 +9,7 @@ const OrdersList = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filteredOrders, setFilteredOrders] = useState([]);
   const [selectedClient, setSelectedClient] = useState(null);
-  const [startDate, setStartDate] = useState("");
+  const [startDate, setStartDate] = useState("2024-01-01"); // Inicializa en 1 de enero de 2024
   const [endDate, setEndDate] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [deliveryFilter, setDeliveryFilter] = useState("all");
@@ -29,6 +29,11 @@ const OrdersList = () => {
     setClients([...new Set(clientList)]);
   }, [orders]); // 'orders' es la dependencia para 'fetchClients'
 
+  useEffect(() => {
+    const today = new Date().toISOString().split('T')[0]; // Obtiene la fecha de hoy en formato "YYYY-MM-DD"
+    setEndDate(today); // Inicializa el estado endDate con la fecha actual
+  }, []);
+  
 
   useEffect(() => {
     fetchOrders();
