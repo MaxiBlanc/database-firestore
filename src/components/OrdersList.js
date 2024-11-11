@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback} from "react";
 import { getOrders, updateOrderStatus } from "../firebase/api";
 import jsPDF from "jspdf";
 import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg";
@@ -24,10 +24,11 @@ const OrdersList = () => {
     setFilteredOrders(docs);
   };
 
-  const fetchClients = () => {
+  const fetchClients = useCallback(() => {
     const clientList = orders.map(order => order.client);
     setClients([...new Set(clientList)]);
-  };
+  }, [orders]); // 'orders' es la dependencia para 'fetchClients'
+
 
   useEffect(() => {
     fetchOrders();
@@ -37,7 +38,7 @@ const OrdersList = () => {
     if (orders.length > 0) {
       fetchClients();
     }
-  }, [orders]);
+  }, [orders, fetchClients]);
 
   const filterOrdersByClient = (clientName) => {
     setSearchTerm(clientName);
@@ -55,15 +56,15 @@ const OrdersList = () => {
     return new Date(`${year}-${month}-${day}`);
   };
 
-  const applyFilters = () => {
+  const applyFilters = useCallback(() => {
     let filtered = orders;
-
+  
     if (selectedClient) {
       filtered = filtered.filter(order =>
         order.client.toLowerCase().includes(selectedClient.toLowerCase())
       );
     }
-
+  
     if (startDate) {
       const start = new Date(startDate);
       filtered = filtered.filter(order => {
@@ -71,7 +72,7 @@ const OrdersList = () => {
         return orderDate >= start;
       });
     }
-
+  
     if (endDate) {
       const end = new Date(endDate);
       filtered = filtered.filter(order => {
@@ -79,26 +80,27 @@ const OrdersList = () => {
         return orderDate <= end;
       });
     }
-
+  
     if (paymentFilter === "paid") {
       filtered = filtered.filter(order => order.pagado);
     } else if (paymentFilter === "pending") {
       filtered = filtered.filter(order => !order.pagado);
     }
-
+  
     if (deliveryFilter === "delivered") {
       filtered = filtered.filter(order => order.entregado);
     } else if (deliveryFilter === "pending") {
       filtered = filtered.filter(order => !order.entregado);
     }
-
+  
     setFilteredOrders(filtered);
-  };
+  }, [orders, selectedClient, startDate, endDate, paymentFilter, deliveryFilter]);
+  
 
   useEffect(() => {
     applyFilters();
-  }, [searchTerm, selectedClient, startDate, endDate, paymentFilter, deliveryFilter, orders]);
-
+  }, [searchTerm, selectedClient, startDate, endDate, paymentFilter, deliveryFilter, orders, applyFilters]);
+  
   const resetFilters = () => {
     setSearchTerm("");
     setSelectedClient(null);
@@ -256,7 +258,7 @@ const OrdersList = () => {
               {order.items && order.items.length > 0 ? (
                 order.items.map((item, index) => (
                   <div key={index} className="list-group-item">
-                    X{item.quantity} <strong>{item.name}</strong>  -  ${item.price * item.quantity}
+                    X{item.quantity} <strong>{item.name}</strong>: - ${item.price * item.quantity}
                   </div>
                 ))
               ) : (

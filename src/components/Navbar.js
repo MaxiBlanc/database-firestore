@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { SiFirebase } from "react-icons/si";
 import React, { useContext } from "react";
 import { CartContext } from "../context/CartContext"; // Asegúrate de tener un contexto para el carrito
 import "./navbar.css";
@@ -32,7 +31,7 @@ export const Navbar = () => {
     <nav className="navbar navbar-dark bg-dark navbar-custom">
       <div className="container d-flex flex-column align-items-center">
         <Link className="navbar-brand d-flex align-items-center justify-content-center" to="/">
-        <img src={imagedg} className="img-fluid" style={{ width: "10%", height: "auto" }} />
+        <img src={imagedg} className="img-fluid" style={{ width: "10%", height: "auto" }} alt="" />
         </Link>
 
         {/* Botones de la primera fila */}

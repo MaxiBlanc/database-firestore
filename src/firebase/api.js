@@ -13,6 +13,7 @@ import { db } from "./config";
 const productsCollection = "Products";
 const ordersCollection = "Orders";
 
+// Función para obtener los clientes
 export const getClients = async () => {
   const clientsRef = collection(db, 'Clients');
   const clientSnapshot = await getDocs(clientsRef);
@@ -23,15 +24,17 @@ export const getClients = async () => {
   return clientList;
 };
 
+// Función para actualizar el estado del pedido
 export const updateOrderStatus = async (orderId, status) => {
   try {
-    const orderRef = db.collection("orders").doc(orderId); // Suponiendo que los pedidos están en la colección "orders"
-    await orderRef.update(status); // Actualiza el campo de estado
+    const orderRef = doc(db, "Orders", orderId); // Usando la nueva sintaxis modular
+    await updateDoc(orderRef, status); // Actualiza el campo de estado
   } catch (error) {
     console.error("Error actualizando el estado del pedido: ", error);
   }
 };
 
+// Función para guardar un cliente
 export const saveClient = (clientData) =>
   addDoc(collection(db, "Clients"), clientData); // Cambia "Clients" por el nombre de la colección que quieras usar
 
