@@ -9,6 +9,7 @@ const initialState = {
   img: "",
   price: 0,
   brand: "",
+  password: "" // Nueva propiedad para la contraseña
 };
 
 export const ProductForm = (props) => {
@@ -31,11 +32,15 @@ export const ProductForm = (props) => {
     }
 
     try {
+      // Crear una copia de Product sin la propiedad password
+      const productData = { ...Product };
+      delete productData.password;
+
       if (!params.id) {
-        await saveProduct(Product);
+        await saveProduct(productData);
         toast("Nuevo producto agregado", { type: "success" });
       } else {
-        await updateProduct(params.id, Product);
+        await updateProduct(params.id, productData);
         toast("Producto actualizado", { type: "success" });
       }
 
@@ -51,7 +56,7 @@ export const ProductForm = (props) => {
   const getProductById = async (id) => {
     try {
       const doc = await getProduct(id);
-      setProduct({ ...doc.data() });
+      setProduct({ ...doc.data(), password: "" }); // Resetea el campo de contraseña al cargar
     } catch (error) {
       console.error(error);
     }
@@ -141,9 +146,31 @@ export const ProductForm = (props) => {
           <option value="marca-e">Marca E</option>
         </select>
 
+        {/* Campo de contraseña */}
+        <label htmlFor="password">Contraseña:</label>
+        <div className="input-group">
+          <div className="input-group-text bg-dark">
+            <i className="material-icons">lock</i>
+          </div>
+          <input
+            type="password"
+            value={Product.password}
+            name="password"
+            placeholder="Ingrese la contraseña"
+            className="form-control mb-3"
+            onChange={handleInputChange}
+          />
+        </div>
+        <br></br>
         <button
           className="btn btn-primary btn-block"
-          disabled={!Product.name || !Product.stock || !Product.price || !Product.brand}
+          disabled={
+            !Product.name ||
+            !Product.stock ||
+            !Product.price ||
+            !Product.brand ||
+            Product.password !== "2408" // Verificación de contraseña
+          }
         >
           {params.id ? "Actualizar" : "Guardar"}
         </button>

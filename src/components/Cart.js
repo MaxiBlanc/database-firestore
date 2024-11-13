@@ -1,17 +1,20 @@
 import { useContext, useState, useEffect } from 'react';
 import { CartContext } from '../context/CartContext';
 import { toast } from 'react-toastify';
-import { saveOrder, updateProduct, getClients } from '../firebase/api';  // Asegúrate de importar getClients
+import { saveOrder, updateProduct, getClients } from '../firebase/api';
+import { format } from "date-fns";
+
 
 const Cart = () => {
   const { cartItems, removeFromCart, clearCart, totalAmount, setCartItems } = useContext(CartContext);
   const [clients, setClients] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState(null);
+  const [password, setPassword] = useState(''); // Estado para la contraseña
 
   useEffect(() => {
     const fetchClients = async () => {
-      const clientData = await getClients();  // Obtén los clientes de Firestore
+      const clientData = await getClients();
       setClients(clientData);
     };
     fetchClients();
@@ -19,30 +22,28 @@ const Cart = () => {
 
   const handleSaveOrder = async () => {
     if (!selectedClient) {
-      toast.error("Please select a client.");
+      toast.error("Por favor, selecciona un cliente.");
       return;
     }
 
     const orderDetails = {
-      client: selectedClient.name,  // Usamos el nombre del cliente seleccionado
-      date: new Date().toLocaleDateString(),
+      client: selectedClient.name,
+      date: format(new Date(), "yyyy-MM-dd"), // Cambio aquí
       items: cartItems,
       total: totalAmount(),
       entregado: false,
       pagado: false,
     };
 
-    // Guarda el pedido en Firebase
     await saveOrder(orderDetails);
-    toast.success("Order saved successfully!");
+    toast.success("Pedido guardado con éxito!");
 
-    // Actualiza el stock de cada producto en Firestore
     for (const item of cartItems) {
-      const updatedStock = item.stock - item.quantity;  // Resta la cantidad vendida
-      await updateProduct(item.id, { stock: updatedStock });  // Actualiza el stock en Firebase
+      const updatedStock = item.stock - item.quantity;
+      await updateProduct(item.id, { stock: updatedStock });
     }
 
-    clearCart();  // Limpia el carrito después de guardar el pedido
+    clearCart();
   };
 
   const incrementQuantity = (item) => {
@@ -53,7 +54,7 @@ const Cart = () => {
           : cartItem
       );
       setCartItems(updatedCart);
-      localStorage.setItem('cartItems', JSON.stringify(updatedCart));  // Guardar en localStorage
+      localStorage.setItem('cartItems', JSON.stringify(updatedCart));
     } else {
       alert(`No puedes agregar más de ${item.name}. Stock disponible: ${item.stock}`);
     }
@@ -67,7 +68,7 @@ const Cart = () => {
           : cartItem
       );
       setCartItems(updatedCart);
-      localStorage.setItem('cartItems', JSON.stringify(updatedCart));  // Guardar en localStorage
+      localStorage.setItem('cartItems', JSON.stringify(updatedCart));
     }
   };
 
@@ -80,15 +81,15 @@ const Cart = () => {
   );
 
   const handleClientSelect = (client) => {
-    setSelectedClient(client);  // Selecciona el cliente
-    setSearchTerm(client.name);  // Actualiza la búsqueda con el nombre del cliente seleccionado
+    setSelectedClient(client);
+    setSearchTerm(client.name);
   };
 
   return (
     <div className="container p-4">
-      <h2>Shopping Cart</h2>
+      <h2>Carrito</h2>
       {cartItems.length === 0 ? (
-        <p>Your cart is empty</p>
+        <p>El carrito esta vacio</p>
       ) : (
         <div>
           {cartItems.map(item => (
@@ -96,13 +97,20 @@ const Cart = () => {
               <div className="d-flex justify-content-left align-items-center mb-3">
                 <img src={item.img ? item.img : "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWQx1cD1oLw3I6vLGw9XrTWzE-7pFjo9x7_Q&s"} alt={item.name} style={{ width: '50px' }} />
                 <h4>{item.name}</h4>
+
               </div>
               <div className="d-flex justify-content-between align-items-center mb-3">
+              <h4>${item.price * item.quantity}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</h4>
                 <button className="btn btn-secondary btn-sm m-2" onClick={() => decrementQuantity(item)}>-</button>
                 <h4 className="btn btn-sm m-2 border-1 border-white">{item.quantity}</h4>
                 <button className="btn btn-secondary btn-sm m-2" onClick={() => incrementQuantity(item)}>+</button>
                 <button className="btn btn-danger d-flex align-items-center justify-content-center" onClick={() => removeFromCart(item.id)}>
-                  <i className="material-icons">remove_shopping_cart</i> Remove
+                  <i className="material-icons">remove_shopping_cart</i> Eliminar
                 </button>
               </div>
             </div>
@@ -114,7 +122,7 @@ const Cart = () => {
             <input
               type="text"
               className="form-control"
-              placeholder="Search or select client"
+              placeholder="Buscar o seleccionar cliente"
               value={searchTerm}
               onChange={handleSearchChange}
             />
@@ -137,17 +145,28 @@ const Cart = () => {
           {/* Nombre del cliente seleccionado */}
           {selectedClient && (
             <div className="mb-3">
-              <strong>Name:</strong> {selectedClient.name}
+              <strong>Nombre:</strong> {selectedClient.name}
             </div>
           )}
+
+          {/* Campo de contraseña */}
+          <div className="mb-3">
+            <input
+              type="password"
+              className="form-control"
+              placeholder="Contraseña"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
 
           {/* Botón de Guardar Pedido */}
           <button 
             className="btn btn-success" 
             onClick={handleSaveOrder} 
-            disabled={!selectedClient}  // Deshabilita el botón si no se ha seleccionado un cliente
+            disabled={!selectedClient || password !== "2408"}  // Validación de contraseña y cliente seleccionado
           >
-            Save Order
+            Guardar Pedido
           </button>
         </div>
       )}

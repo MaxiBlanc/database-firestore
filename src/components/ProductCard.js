@@ -10,14 +10,21 @@ export function ProductCard({ product }) {
   const { addToCart } = useContext(CartContext); // Obtiene la función para agregar al carrito
 
   const onDeleteProduct = async (id) => {
-    if (window.confirm("Are you sure you want to delete this product?")) {
-      await deleteProduct(id);
-      toast("Product Removed Successfully", {
-        type: "error",
-        autoClose: 2000,
-      });
+    const password = prompt("Ingrese la contraseña para confirmar la eliminación:");
+    if (password === "2408") { // Verificación de contraseña
+      if (window.confirm("¿Estás seguro de que deseas eliminar este producto?")) {
+        await deleteProduct(id);
+        toast("Producto eliminado exitosamente", {
+          type: "error",
+          autoClose: 2000,
+        });
+        handleRefresh(); // Recargar la página después de eliminar
+      }
+    } else {
+      alert("Contraseña incorrecta. No se eliminó el producto.");
     }
   };
+  
 
   const handleRefresh = () => {
     setTimeout(() => {
@@ -46,7 +53,7 @@ export function ProductCard({ product }) {
             onClick={(e) => {
               e.stopPropagation();
               onDeleteProduct(product.id);
-              handleRefresh(); // Corrección aquí
+              //handleRefresh(); // Corrección aquí
             }}
           >
             <i className="material-icons">close</i>

@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback} from "react";
 import { getOrders, updateOrderStatus } from "../firebase/api";
 import jsPDF from "jspdf";
 import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg";
-import { format, parse } from "date-fns"; // Importamos funciones de date-fns
+import { format, parse, isValid } from "date-fns"; // Importamos funciones de date-fns
 
 
 const OrdersList = () => {
@@ -15,6 +15,8 @@ const OrdersList = () => {
   const [endDate, setEndDate] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [deliveryFilter, setDeliveryFilter] = useState("all");
+  const [totalRecaudado, setTotalRecaudado] = useState(0); // Estado para el total recaudado
+
 
   const fetchOrders = async () => {
     const querySnapshot = await getOrders();
@@ -54,8 +56,17 @@ const OrdersList = () => {
   };
 
   const convertToDate = (dateString) => {
-    return parse(dateString, "dd/MM/yyyy", new Date()); // Convierte la fecha en formato "dd/MM/yyyy"
-  };
+  const parsedDate = parse(dateString, "yyyy-MM-dd", new Date());
+  // Asegúrate de que la fecha es válida
+  return isValid(parsedDate) ? parsedDate : null;
+};
+
+const adjustDateForTimezone = (dateString) => {
+  const date = new Date(dateString);
+  date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+  return date;
+};
+
 
   
   const applyFilters = useCallback(() => {
@@ -96,8 +107,12 @@ const OrdersList = () => {
     }
   
     setFilteredOrders(filtered);
-  }, [orders, selectedClient, startDate, endDate, paymentFilter, deliveryFilter]);
   
+    // Calcular el total recaudado de los pedidos filtrados
+    const total = filtered.reduce((sum, order) => sum + order.total, 0);
+    setTotalRecaudado(total);
+  }, [orders, selectedClient, startDate, endDate, paymentFilter, deliveryFilter]);
+    
 
   useEffect(() => {
     applyFilters();
@@ -111,16 +126,26 @@ const OrdersList = () => {
     setPaymentFilter("all");
     setDeliveryFilter("all");
     setFilteredOrders(orders);
+    setTotalRecaudado(orders.reduce((sum, order) => sum + order.total, 0)); // Actualiza el total sin filtros
   };
+  
 
   const updateOrderStatusHandler = async (orderId, field, value) => {
-    await updateOrderStatus(orderId, { [field]: value });
-    const updatedOrders = orders.map(order =>
-      order.id === orderId ? { ...order, [field]: value } : order
-    );
-    setOrders(updatedOrders);
-    setFilteredOrders(updatedOrders);
+    const password = prompt("Ingrese la contraseña para confirmar el cambio:");
+    
+    if (password === "2408") {
+      await updateOrderStatus(orderId, { [field]: value });
+      const updatedOrders = orders.map(order =>
+        order.id === orderId ? { ...order, [field]: value } : order
+      );
+      setOrders(updatedOrders);
+      setFilteredOrders(updatedOrders);
+      alert("Cambio realizado con éxito.");
+    } else {
+      alert("Contraseña incorrecta. No se realizó el cambio.");
+    }
   };
+  
 
   const centerText = (doc, text, yPosition) => {
     const pageWidth = doc.internal.pageSize.width;
@@ -141,7 +166,7 @@ const OrdersList = () => {
     centerImage(doc, imagedg, 28, 24, 10);
 
     doc.setFontSize(10);
-    centerText(doc, `${format(new Date(order.date), "dd/MM/yyyy")}`, 40);
+    centerText(doc, `${format(adjustDateForTimezone(order.date), "dd/MM/yyyy")}`, 40);
     doc.setFontSize(12);
     centerText(doc, `${order.client}`, 47);
     doc.setFontSize(13);
@@ -240,6 +265,9 @@ const OrdersList = () => {
         <button className="btn btn-secondary" onClick={resetFilters}>Todos</button>
       </div>
 
+      <br></br>
+      <h4 className="text-center mb-4">Total Recaudado: ${totalRecaudado}</h4>
+
 
       {filteredOrders.length === 0 ? (
         <p className="text-center">No hay pedidos guardados para este cliente o fecha.</p>
@@ -250,7 +278,7 @@ const OrdersList = () => {
       <div className="card mb-4 order-card">
         <div className="card-body">
           <h4 className="card-title">{order.client}</h4>
-          <p className="card-subtitle mb-2 text-muted">Fecha: <td>{format(new Date(order.date), "dd/MM/yyyy")}</td></p>
+          <p className="card-subtitle mb-2 text-muted">Fecha: <td>{format(adjustDateForTimezone(order.date), "dd/MM/yyyy")}</td></p>
           <p><strong>Total: </strong>${order.total}</p>
 
           {/* Espaciado entre los productos y los botones */}
