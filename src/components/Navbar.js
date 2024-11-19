@@ -36,10 +36,8 @@ export const Navbar = () => {
 
         {/* Botones de la primera fila */}
         <div className="row w-100 justify-content-between mt-3 align-items-center">
-          <div className="col-6 d-flex justify-content-evenly">
-            <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="add-client" style={{ width: "180px", height: "50px" }}>
-            <i className="material-icons">person_add</i> Cliente
-            </Link>
+        <div className="col-6 d-flex justify-content-evenly">
+            <Orders />
           </div>
           <div className="col-6 d-flex justify-content-evenly">
           <Cart />
@@ -47,6 +45,11 @@ export const Navbar = () => {
         </div>
           
         {/* Botones de la primera fila */}
+        <div className="col-6 d-flex justify-content-evenly mt-4  mb-2">
+          <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="orderspage" style={{ width: "180px", height: "50px" }}>
+          <i className="material-icons">access_time</i> Pendientes
+            </Link>
+          </div>
         <div className="row w-100 justify-content-between mt-3 align-items-center">
           <div className="col-6 d-flex justify-content-evenly">
           <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="add" style={{ width: "180px", height: "50px" }}>
@@ -54,7 +57,9 @@ export const Navbar = () => {
             </Link>
           </div>
           <div className="col-6 d-flex justify-content-evenly">
-            <Orders />
+            <Link className="d-flex align-items-center btn btn-primary shadow-none justify-content-center" to="add-client" style={{ width: "180px", height: "50px" }}>
+            <i className="material-icons">person_add</i> Cliente
+            </Link>
           </div>
         </div>
       </div>

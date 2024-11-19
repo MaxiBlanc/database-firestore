@@ -32,6 +32,9 @@ export const ProductList = ({ filterBrand, onFilterChange }) => { // Añadido on
       ? products.filter((product) => product.brand === selectedBrand)
       : products; // Si se selecciona "todos", muestra todos los productos
 
+      const sortedProducts = filteredProducts.sort((a, b) =>
+        a.name.localeCompare(b.name)
+      );
   return (
     <>
       <div className="d-flex justify-content-center mb-3">
@@ -50,13 +53,16 @@ export const ProductList = ({ filterBrand, onFilterChange }) => { // Añadido on
           <option value="marca-e">Marca E</option>
         </select>
       </div>
-      <div className="row">
-        {filteredProducts.map((product) => (
-          <div className="col-md-4" key={product.id}>
-            <ProductCard product={product} />
-          </div>
-        ))}
+      <div className="container" style={{ maxWidth: "1200px", margin: "0 auto" }}>
+  <div className="row justify-content-center">
+    {filteredProducts.map((product) => (
+      <div className="col-md-4 d-flex justify-content-center mb-4" key={product.id}>
+        <ProductCard key={product.id} product={product} />
       </div>
+    ))}
+  </div>
+</div>
+
     </>
   );
 };

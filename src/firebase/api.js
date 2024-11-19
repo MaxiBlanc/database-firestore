@@ -7,6 +7,8 @@ import {
   doc,
   getDoc,
   getDocs,
+  query, 
+  where,
 } from "firebase/firestore";
 import { db } from "./config";
 
@@ -34,6 +36,7 @@ export const updateOrderStatus = async (orderId, status) => {
   }
 };
 
+
 // Función para guardar un cliente
 export const saveClient = (clientData) =>
   addDoc(collection(db, "Clients"), clientData); // Cambia "Clients" por el nombre de la colección que quieras usar
@@ -57,8 +60,87 @@ export const deleteProduct = (id) => deleteDoc(doc(db, productsCollection, id));
 export const getProduct = (id) => getDoc(doc(db, productsCollection, id));
 
 // Funciones para pedidos
-export const saveOrder = (orderDetails) =>
-  addDoc(collection(db, ordersCollection), orderDetails);
 
-// Nueva función para obtener los pedidos
-export const getOrders = () => getDocs(collection(db, ordersCollection));
+// Función para guardar un pedido y devolver el id generado
+export const saveOrder = async (orderDetails) => {
+  try {
+    const docRef = await addDoc(collection(db, ordersCollection), orderDetails);
+    return docRef.id; // Devuelve el id del documento recién creado
+  } catch (error) {
+    console.error("Error al guardar el pedido: ", error);
+  }
+};
+
+// Función para obtener la cantidad total de pedidos
+export const getOrdersCount = async () => {
+  try {
+    const ordersCollectionRef = collection(db, ordersCollection);
+    const querySnapshot = await getDocs(ordersCollectionRef);
+    return querySnapshot.size; // Esto devuelve la cantidad de pedidos en la colección
+  } catch (error) {
+    console.error("Error al obtener la cantidad de pedidos: ", error);
+    return 0;
+  }
+};
+
+// Función para obtener un pedido por su ID único asignado por Firebase
+export const getOrderById = async (parentOrderId, orderId) => {
+  // Verifica si parentOrderId y orderId tienen valores válidos
+  if ( !orderId) {
+    throw new Error("El ID principal o el ID del pedido no está definido o es inválido.");
+  }
+
+  console.log("Buscando el pedido con ID:", orderId); // Verificación adicional
+
+  try {
+    // Ruta completa al pedido específico
+    const orderRef = doc(db, `Orders/${orderId}`);
+    const docSnap = await getDoc(orderRef);
+
+    if (!docSnap.exists()) {
+      throw new Error("Pedido no encontrado");
+    }
+
+    return docSnap.data(); // Retornamos los datos del pedido
+  } catch (error) {
+    console.error("Error al obtener los detalles del pedido:", error);
+    throw error; // Lanza el error para manejarlo donde llames a esta función
+  }
+};
+
+// Función para obtener todos los pedidos
+export const getOrders = async () => {
+  try {
+    const ordersRef = collection(db, ordersCollection);
+    const querySnapshot = await getDocs(ordersRef);
+    return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); // Devuelve todos los pedidos con sus respectivos ids
+    console.log("Consulta resultante:", querySnapshot.empty); // Verifica si está vacío
+
+  } catch (error) {
+    console.error("Error al obtener los pedidos: ", error);
+    return [];
+  }
+};
+
+export const getOrders2 = async () => {
+  try {
+    const ordersRef = collection(db, "Orders");
+    const querySnapshot = await getDocs(ordersRef);
+    
+    querySnapshot.docs.forEach(doc => {
+      console.log(doc);  // Verifica qué contiene 'doc'
+    });
+
+    const orders = querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+
+    console.log("Pedidos obtenidos:", orders);
+    return orders;
+  } catch (error) {
+    console.error("Error al obtener los pedidos:", error);
+    return [];
+  }
+};
+

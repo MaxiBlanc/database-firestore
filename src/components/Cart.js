@@ -1,9 +1,8 @@
 import { useContext, useState, useEffect } from 'react';
 import { CartContext } from '../context/CartContext';
 import { toast } from 'react-toastify';
-import { saveOrder, updateProduct, getClients } from '../firebase/api';
+import { saveOrder, updateProduct, getClients, getOrdersCount } from '../firebase/api';
 import { format } from "date-fns";
-
 
 const Cart = () => {
   const { cartItems, removeFromCart, clearCart, totalAmount, setCartItems } = useContext(CartContext);
@@ -11,6 +10,8 @@ const Cart = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState(null);
   const [password, setPassword] = useState(''); // Estado para la contraseña
+  const [newOrderNumber, setNewOrderNumber] = useState(null); // Estado para el número del pedido
+  const [newOrderId, setNewOrderId] = useState(null); // Estado para el ID del nuevo pedido
 
   useEffect(() => {
     const fetchClients = async () => {
@@ -18,6 +19,13 @@ const Cart = () => {
       setClients(clientData);
     };
     fetchClients();
+
+    const fetchOrderCount = async () => {
+      const orderCount = await getOrdersCount();  // Esta función debe devolver el número total de pedidos
+      setNewOrderNumber(orderCount + 1); // El siguiente número de pedido
+    };
+
+    fetchOrderCount();
   }, []);
 
   const handleSaveOrder = async () => {
@@ -26,9 +34,13 @@ const Cart = () => {
       return;
     }
 
+    // Generar un ID único para el nuevo pedido
+    const orderId = `order_${Date.now()}`;
+
     const orderDetails = {
+      number: newOrderNumber,
       client: selectedClient.name,
-      date: format(new Date(), "yyyy-MM-dd"), // Cambio aquí
+      date: format(new Date(), "yyyy-MM-dd"),
       items: cartItems,
       total: totalAmount(),
       entregado: false,
@@ -87,37 +99,53 @@ const Cart = () => {
 
   return (
     <div className="container p-4">
-      <h2>Carrito</h2>
       {cartItems.length === 0 ? (
-        <p>El carrito esta vacio</p>
+        <p>El carrito está vacío</p>
       ) : (
         <div>
+          {newOrderNumber !== null ? (
+            <h4>Pedido #{newOrderNumber}</h4>
+          ) : (
+            <p>Cargando número de pedido...</p>
+          )}
           {cartItems.map(item => (
-            <div key={item.id} className="d-flex justify-content-between align-items-center mb-3">
-              <div className="d-flex justify-content-left align-items-center mb-3">
-                <img src={item.img ? item.img : "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWQx1cD1oLw3I6vLGw9XrTWzE-7pFjo9x7_Q&s"} alt={item.name} style={{ width: '50px' }} />
-                <h4>{item.name}</h4>
-
-              </div>
-              <div className="d-flex justify-content-between align-items-center mb-3">
-              <h4>${item.price * item.quantity}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-                &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</h4>
-                <button className="btn btn-secondary btn-sm m-2" onClick={() => decrementQuantity(item)}>-</button>
-                <h4 className="btn btn-sm m-2 border-1 border-white">{item.quantity}</h4>
-                <button className="btn btn-secondary btn-sm m-2" onClick={() => incrementQuantity(item)}>+</button>
-                <button className="btn btn-danger d-flex align-items-center justify-content-center" onClick={() => removeFromCart(item.id)}>
-                  <i className="material-icons">remove_shopping_cart</i> Eliminar
+            <div key={item.id} className="d-flex flex-column border-bottom pb-2 mb-3">
+              <h6 className="m-0 text-center">{item.name}</h6>
+              <div className="d-flex justify-content-between align-items-center mt-2">
+                <div className="d-flex align-items-center">
+                  <h4 className="m-0">${item.price * item.quantity}</h4>
+                  <img
+                    src={item.img || "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWQx1cD1oLw3I6vLGw9XrTWzE-7pFjo9x7_Q&s"}
+                    alt={item.name}
+                    style={{ width: '50px', marginRight: '10px', marginLeft: '25px' }}
+                  />
+                </div>
+                <div className="d-flex align-items-center">
+                  <button
+                    className="btn btn-secondary btn-sm mx-2"
+                    onClick={() => decrementQuantity(item)}
+                  >
+                    -
+                  </button>
+                  <h4 className="m-0">{item.quantity}</h4>
+                  <button
+                    className="btn btn-secondary btn-sm mx-2"
+                    onClick={() => incrementQuantity(item)}
+                  >
+                    +
+                  </button>
+                </div>
+                <button
+                  className="btn btn-danger d-flex align-items-center justify-content-center"
+                  onClick={() => removeFromCart(item.id)}
+                >
+                  <i className="material-icons">remove_shopping_cart</i>
                 </button>
               </div>
             </div>
           ))}
           <h3>Total: ${totalAmount()}</h3>
 
-          {/* Barra de búsqueda y lista de selección de cliente */}
           <div className="mb-3">
             <input
               type="text"
@@ -142,14 +170,12 @@ const Cart = () => {
             )}
           </div>
 
-          {/* Nombre del cliente seleccionado */}
           {selectedClient && (
             <div className="mb-3">
               <strong>Nombre:</strong> {selectedClient.name}
             </div>
           )}
 
-          {/* Campo de contraseña */}
           <div className="mb-3">
             <input
               type="password"
@@ -160,11 +186,10 @@ const Cart = () => {
             />
           </div>
 
-          {/* Botón de Guardar Pedido */}
-          <button 
-            className="btn btn-success" 
-            onClick={handleSaveOrder} 
-            disabled={!selectedClient || password !== "2408"}  // Validación de contraseña y cliente seleccionado
+          <button
+            className="btn btn-success"
+            onClick={handleSaveOrder}
+            disabled={!selectedClient || password !== "2408"}
           >
             Guardar Pedido
           </button>

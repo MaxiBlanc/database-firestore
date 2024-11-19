@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback} from "react";
-import { getOrders, updateOrderStatus } from "../firebase/api";
+import { getOrders2, updateOrderStatus } from "../firebase/api";
 import jsPDF from "jspdf";
 import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg";
 import { format, parse, isValid } from "date-fns"; // Importamos funciones de date-fns
@@ -19,14 +19,16 @@ const OrdersList = () => {
 
 
   const fetchOrders = async () => {
-    const querySnapshot = await getOrders();
-    const docs = [];
-    querySnapshot.forEach((doc) => {
-      docs.push({ ...doc.data(), id: doc.id });
-    });
-    setOrders(docs);
-    setFilteredOrders(docs);
+    try {
+      const orders = await getOrders2();  // Obtener los pedidos desde Firestore
+      console.log("Pedidos obtenidos:", orders); // Log para verificar los pedidos
+      setOrders(orders);  // Actualiza el estado con los pedidos
+      setFilteredOrders(orders);  // También actualiza el estado de los pedidos filtrados
+    } catch (error) {
+      console.error("Error al obtener los pedidos: ", error);
+    }
   };
+    
 
   const fetchClients = useCallback(() => {
     const clientList = orders.map(order => order.client);
@@ -129,8 +131,7 @@ const adjustDateForTimezone = (dateString) => {
     setTotalRecaudado(orders.reduce((sum, order) => sum + order.total, 0)); // Actualiza el total sin filtros
   };
   
-
-  const updateOrderStatusHandler = async (orderId, field, value) => {
+ const updateOrderStatusHandler = async (orderId, field, value) => {
     const password = prompt("Ingrese la contraseña para confirmar el cambio:");
     
     if (password === "2408") {
@@ -146,6 +147,7 @@ const adjustDateForTimezone = (dateString) => {
     }
   };
   
+     
 
   const centerText = (doc, text, yPosition) => {
     const pageWidth = doc.internal.pageSize.width;
@@ -300,18 +302,19 @@ const adjustDateForTimezone = (dateString) => {
 
           {/* Botones de pago y entrega */}
           <div className="d-flex justify-content-between mb-3">
-            <button
-              className={`btn ${order.pagado ? 'btn-success' : 'btn-warning'} btn-sm mx-2`}
-              onClick={() => updateOrderStatusHandler(order.id, 'pagado', !order.pagado)}
-            >
-              {order.pagado ? 'Cobro Realizado' : 'Cobro Pendiente'}
-            </button>
-            <button
-              className={`btn ${order.entregado ? 'btn-success' : 'btn-warning'} btn-sm mx-2`}
-              onClick={() => updateOrderStatusHandler(order.id, 'entregado', !order.entregado)}
-            >
-              {order.entregado ? 'Entrega Realizada' : 'Entrega Pendiente'}
-            </button>
+          <button
+  className={`btn ${order.pagado ? 'btn-success' : 'btn-warning'} btn-sm mx-2`}
+  onClick={() => updateOrderStatusHandler(order.id, 'pagado', !order.pagado)}
+>
+  {order.pagado ? 'Cobro Realizado' : 'Cobro Pendiente'}
+</button>
+<button
+  className={`btn ${order.entregado ? 'btn-success' : 'btn-warning'} btn-sm mx-2`}
+  onClick={() => updateOrderStatusHandler(order.id, 'entregado', !order.entregado)}
+>
+  {order.entregado ? 'Entrega Realizada' : 'Entrega Pendiente'}
+</button>
+
           </div>
 
           {/* Botón Descargar PDF centrado */}

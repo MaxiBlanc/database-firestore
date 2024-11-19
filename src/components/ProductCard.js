@@ -44,6 +44,7 @@ export function ProductCard({ product }) {
     <div
       className="card mb-3 card-product"
       key={product.id}
+      style={{ width: "18rem" }}
       onClick={() => navigate(`/edit/${product.id}`)}
     >
       <div className="card-body">
@@ -59,7 +60,7 @@ export function ProductCard({ product }) {
             <i className="material-icons">close</i>
           </button>
         </div>
-        <div className="d-flex justify-content-center">
+        <div className="d-flex justify-content-center text-center">
           <h4>{product.name}</h4>
         </div>
         <div className="d-flex justify-content-center">
@@ -67,6 +68,7 @@ export function ProductCard({ product }) {
             src={product.img ? product.img : "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTWQx1cD1oLw3I6vLGw9XrTWzE-7pFjo9x7_Q&s"}
             alt="Descripción de la imagen"
             className="img-fluid fixed-size-img"
+            style={{ maxWidth: "250px", height: "250px" }}
           />
         </div>
         <div className="d-flex justify-content-center">
