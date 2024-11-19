@@ -4,7 +4,7 @@ import { db } from "../firebase/config";
 import { Link } from "react-router-dom";
 
 const OrdersPage = () => {
- const [orders, setOrders] = useState([]);
+// const [orders, setOrders] = useState([]);
   const [clientsOrders, setClientsOrders] = useState({});
 
   useEffect(() => {
@@ -19,10 +19,10 @@ const OrdersPage = () => {
           ...doc.data(),
         }));
   
-        setOrders(ordersData);
+      //  setOrders(ordersData);
   
         // Organizar los pedidos por cliente
-        const groupedOrders = orders.reduce((acc, order) => {
+        const groupedOrders = ordersData.reduce((acc, order) => {
           if (!acc[order.client]) {
             acc[order.client] = { pendientePago: [], pendienteEntrega: [] };
           }
