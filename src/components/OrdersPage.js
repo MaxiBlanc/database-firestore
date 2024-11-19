@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { collection, query, where, getDocs } from "firebase/firestore"; 
+import { collection, getDocs } from "firebase/firestore"; 
 import { db } from "../firebase/config"; 
 import { Link } from "react-router-dom";
 
 const OrdersPage = () => {
-  const [orders, setOrders] = useState([]);
+ // const [orders, setOrders] = useState([]);
   const [clientsOrders, setClientsOrders] = useState({});
 
   useEffect(() => {

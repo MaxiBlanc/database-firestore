@@ -55,7 +55,7 @@ export const ProductList = ({ filterBrand, onFilterChange }) => { // Añadido on
       </div>
       <div className="container" style={{ maxWidth: "1200px", margin: "0 auto" }}>
   <div className="row justify-content-center">
-    {filteredProducts.map((product) => (
+    {sortedProducts.map((product) => (
       <div className="col-md-4 d-flex justify-content-center mb-4" key={product.id}>
         <ProductCard key={product.id} product={product} />
       </div>

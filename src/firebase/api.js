@@ -7,8 +7,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  query, 
-  where,
 } from "firebase/firestore";
 import { db } from "./config";
 
@@ -114,7 +112,7 @@ export const getOrders = async () => {
     const ordersRef = collection(db, ordersCollection);
     const querySnapshot = await getDocs(ordersRef);
     return querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })); // Devuelve todos los pedidos con sus respectivos ids
-    console.log("Consulta resultante:", querySnapshot.empty); // Verifica si está vacío
+   
 
   } catch (error) {
     console.error("Error al obtener los pedidos: ", error);

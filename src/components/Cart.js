@@ -11,7 +11,7 @@ const Cart = () => {
   const [selectedClient, setSelectedClient] = useState(null);
   const [password, setPassword] = useState(''); // Estado para la contraseña
   const [newOrderNumber, setNewOrderNumber] = useState(null); // Estado para el número del pedido
-  const [newOrderId, setNewOrderId] = useState(null); // Estado para el ID del nuevo pedido
+  //const [newOrderId, setNewOrderId] = useState(null); // Estado para el ID del nuevo pedido
 
   useEffect(() => {
     const fetchClients = async () => {
@@ -35,7 +35,7 @@ const Cart = () => {
     }
 
     // Generar un ID único para el nuevo pedido
-    const orderId = `order_${Date.now()}`;
+    //const orderId = `order_${Date.now()}`;
 
     const orderDetails = {
       number: newOrderNumber,
