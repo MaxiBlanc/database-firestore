@@ -141,4 +141,3 @@ export const getOrders2 = async () => {
     return [];
   }
 };
-

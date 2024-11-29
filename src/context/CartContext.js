@@ -10,24 +10,25 @@ export const CartProvider = ({ children }) => {
   });
 
   // Función para agregar productos al carrito
-  const addToCart = (product) => {
+  const addToCart = (product, cantidad) => {
     const existingProduct = cartItems.find(item => item.name === product.name);
+  
     if (existingProduct) {
       alert(`${product.name} ya está en el carrito.`);
       return;
     }
-
-    if (product.stock <= 0) {
-      alert(`No hay stock disponible de ${product.name}.`);
+  
+    if (product.stock < cantidad) {
+      alert(`No hay suficiente stock de ${product.name}. Solo hay ${product.stock} unidades disponibles.`);
       return;
     }
-
-    const newProduct = { ...product, quantity: 1 };
+  
+    const newProduct = { ...product, quantity: cantidad }; // Usa la cantidad que se pasa como parámetro
     const updatedCart = [...cartItems, newProduct];
     setCartItems(updatedCart);
     localStorage.setItem('cartItems', JSON.stringify(updatedCart));
   };
-
+///////////////////////////////////////////////////////////////
   const removeFromCart = (id) => {
     const updatedCart = cartItems.filter(item => item.id !== id);
     setCartItems(updatedCart);
