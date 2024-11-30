@@ -12,7 +12,7 @@ export function ProductCard({ product }) {
 
   const onDeleteProduct = async (id) => {
     const password = prompt("Ingrese la contraseña para confirmar la eliminación:");
-    if (password === "2408") {
+    if (password === "1015") {
       if (window.confirm("¿Estás seguro de que deseas eliminar este producto?")) {
         await deleteProduct(id);
         toast("Producto eliminado exitosamente", {

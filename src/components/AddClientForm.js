@@ -53,7 +53,7 @@ const AddClientForm = () => {
         <button
           className="btn btn-primary btn-block"
           type="submit"
-          disabled={!clientName || password !== "2408"} // Validación de la contraseña
+          disabled={!clientName || password !== "1015"} // Validación de la contraseña
         >
           Agregar Cliente
         </button>

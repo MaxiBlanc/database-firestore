@@ -1,8 +1,14 @@
 import { useState, useEffect, useCallback} from "react";
-import { getOrders2, updateOrderStatus } from "../firebase/api";
+import { getOrders2, updateOrderStatus, updateProduct } from "../firebase/api";
 import jsPDF from "jspdf";
 import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg";
 import { format, parse, isValid } from "date-fns"; // Importamos funciones de date-fns
+import {
+  doc,
+  getDoc,
+  deleteDoc,
+} from "firebase/firestore";
+import { db } from "../firebase/config";
 
 
 const OrdersList = () => {
@@ -16,6 +22,46 @@ const OrdersList = () => {
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [deliveryFilter, setDeliveryFilter] = useState("all");
   const [totalRecaudado, setTotalRecaudado] = useState(0); // Estado para el total recaudado
+
+  
+  const handleDeleteOrder = async (orderId, items) => {
+    const password = prompt("Por favor, ingresa la contraseña para eliminar el pedido:");
+  
+    if (password !== "1015") {
+      alert("Contraseña incorrecta. No se puede eliminar el pedido.");
+      return; // Salir de la función si la contraseña es incorrecta
+    }
+  
+    try {
+      // 1. Actualizar el stock de los productos de este pedido
+      for (const item of items) {
+        const productRef = doc(db, "Products", item.id); // Obtener el documento del producto
+        const productSnap = await getDoc(productRef);
+  
+        if (productSnap.exists()) {
+          const productData = productSnap.data();
+          const updatedStock = productData.stock + item.quantity; // Actualizar el stock
+          await updateProduct(item.id, { stock: updatedStock }); // Actualizar el producto en la base de datos
+        } else {
+          console.error(`Producto con ID ${item.id} no encontrado.`);
+        }
+      }
+  
+      // 2. Eliminar el pedido de la colección 'Orders' en Firestore
+      const orderRef = doc(db, "Orders", orderId); // Obtener el documento del pedido
+      await deleteDoc(orderRef); // Eliminar el pedido de la base de datos
+  
+      // 3. Eliminar el pedido de la lista de pedidos local
+      setOrders(orders.filter(order => order.id !== orderId)); // Elimina el pedido de la lista de pedidos local
+      setFilteredOrders(filteredOrders.filter(order => order.id !== orderId)); // Elimina el pedido de los pedidos filtrados
+  
+      alert("Pedido eliminado y stock actualizado correctamente.");
+    } catch (error) {
+      console.error("Error al eliminar el pedido:", error);
+      alert("Hubo un error al eliminar el pedido.");
+    }
+  };
+  
 
 
   const fetchOrders = async () => {
@@ -134,7 +180,7 @@ const adjustDateForTimezone = (dateString) => {
  const updateOrderStatusHandler = async (orderId, field, value) => {
     const password = prompt("Ingrese la contraseña para confirmar el cambio:");
     
-    if (password === "2408") {
+    if (password === "1015") {
       await updateOrderStatus(orderId, { [field]: value });
       const updatedOrders = orders.map(order =>
         order.id === orderId ? { ...order, [field]: value } : order
@@ -279,6 +325,7 @@ const adjustDateForTimezone = (dateString) => {
     <div key={order.id} className="col-12 col-md-6">
       <div className="card mb-4 order-card">
         <div className="card-body">
+        <p className="card-title">pedido: #{order.number}</p>
           <h4 className="card-title">{order.client}</h4>
           <p className="card-subtitle mb-2 text-muted">Fecha: <td>{format(adjustDateForTimezone(order.date), "dd/MM/yyyy")}</td></p>
           <p><strong>Total: </strong>${order.total}</p>
@@ -326,7 +373,14 @@ const adjustDateForTimezone = (dateString) => {
               Descargar PDF
             </button>
           </div>
-
+          <div className="d-flex justify-content-center mb-3">
+          <button
+            className="btn btn-danger btn-sm"
+            onClick={() => handleDeleteOrder(order.id, order.items)}
+          >
+            Eliminar Pedido
+          </button>
+        </div>
         </div>
       </div>
     </div>
@@ -336,5 +390,5 @@ const adjustDateForTimezone = (dateString) => {
     </div>
   );
 };
-
+ 
 export default OrdersList;

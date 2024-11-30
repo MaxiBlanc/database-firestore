@@ -169,7 +169,7 @@ export const ProductForm = (props) => {
             !Product.stock ||
             !Product.price ||
             !Product.brand ||
-            Product.password !== "2408" // Verificación de contraseña
+            Product.password !== "1015" // Verificación de contraseña
           }
         >
           {params.id ? "Actualizar" : "Guardar"}

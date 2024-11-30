@@ -1,7 +1,7 @@
 import { useContext, useState, useEffect } from 'react';
 import { CartContext } from '../context/CartContext';
 import { toast } from 'react-toastify';
-import { saveOrder, updateProduct, getClients, getOrdersCount } from '../firebase/api';
+import { saveOrder, updateProduct, getClients } from '../firebase/api';
 import { format } from "date-fns";
 
 const Cart = () => {
@@ -10,7 +10,7 @@ const Cart = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState(null);
   const [password, setPassword] = useState(''); // Estado para la contraseña
-  const [newOrderNumber, setNewOrderNumber] = useState(null); // Estado para el número del pedido
+ const [newOrderNumber, setNewOrderNumber] = useState(null); // Estado para el número del pedido
   //const [newOrderId, setNewOrderId] = useState(null); // Estado para el ID del nuevo pedido
 
   useEffect(() => {
@@ -20,13 +20,18 @@ const Cart = () => {
     };
     fetchClients();
 
-    const fetchOrderCount = async () => {
-      const orderCount = await getOrdersCount();  // Esta función debe devolver el número total de pedidos
-      setNewOrderNumber(orderCount + 1); // El siguiente número de pedido
-    };
+    const orderNumber = format(new Date(), "yyyyMMddHHmmss");
+    setNewOrderNumber(orderNumber);
 
-    fetchOrderCount();
+    // const fetchOrderCount = async () => {
+    //   const orderCount = await getOrdersCount();  // Esta función debe devolver el número total de pedidos
+    //   setNewOrderNumber(orderCount + 1); // El siguiente número de pedido
+    // };
+
+    //fetchOrderCount();
   }, []);
+
+
 
   const handleSaveOrder = async () => {
     if (!selectedClient) {
@@ -189,7 +194,7 @@ const Cart = () => {
           <button
             className="btn btn-success"
             onClick={handleSaveOrder}
-            disabled={!selectedClient || password !== "2408"}
+            disabled={!selectedClient || password !== "1015"}
           >
             Guardar Pedido
           </button>

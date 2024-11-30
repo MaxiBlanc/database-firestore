@@ -43,8 +43,10 @@ export const saveClient = (clientData) =>
 export const saveProduct = (newProduct) =>
   addDoc(collection(db, productsCollection), newProduct);
 
-export const updateProduct = (id, updatedFields) =>
-  updateDoc(doc(db, productsCollection, id), updatedFields);
+export const updateProduct = async (productId, updatedData) => {
+  const productRef = doc(db, "Products", productId); // Referencia al documento del producto
+  await updateDoc(productRef, updatedData); // Actualiza el documento con los nuevos datos
+};
 
 export const onGetProduct = (callback) => {
   const unsub = onSnapshot(collection(db, productsCollection), callback);
@@ -141,3 +143,7 @@ export const getOrders2 = async () => {
     return [];
   }
 };
+
+
+
+
