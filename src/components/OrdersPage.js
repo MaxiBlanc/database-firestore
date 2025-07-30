@@ -74,9 +74,6 @@ const OrdersPage = () => {
           border: "1px solid #ccc"
         }}
       />
-        <h4 style={{ fontSize: "1.5rem", fontWeight: "bold", marginBottom: "1rem", color: "white" }}>
-              Selecciona el cliente:
-            </h4>
 
       {Object.keys(filteredClients).length === 0 ? (
         <p>No hay pedidos pendientes.</p>
