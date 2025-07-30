@@ -75,6 +75,9 @@ const OrdersPage = () => {
         }}
       />
 
+            <h4 style={{ fontSize: "1.5rem", fontWeight: "bold", marginBottom: "1rem", color: "white" }}>
+              Cliente: {clientName}
+            </h4>
       {Object.keys(filteredClients).length === 0 ? (
         <p>No hay pedidos pendientes.</p>
       ) : (
@@ -90,9 +93,6 @@ const OrdersPage = () => {
               backgroundColor: "transparent",
             }}
           >
-            <h4 style={{ fontSize: "1.5rem", fontWeight: "bold", marginBottom: "1rem", color: "white" }}>
-              Cliente: {clientName}
-            </h4>
 
             {filteredClients[clientName].pendientePago.length > 0 && (
               <div style={{ marginBottom: "0rem" }}>
