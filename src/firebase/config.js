@@ -1,5 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
+import { getAuth } from "firebase/auth";
 
 const  apiKey = process.env.REACT_APP_apiKey;
 const  authDomain = process.env.REACT_APP_authDomain;
@@ -22,4 +23,7 @@ var firebaseConfig = {
 // Initialize Firebase
 initializeApp(firebaseConfig);
 
-export const db = getFirestore();
+const app = initializeApp(firebaseConfig);
+
+export const db = getFirestore(app);
+export const auth = getAuth(app);

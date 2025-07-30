@@ -3,15 +3,14 @@ import { CartContext } from '../context/CartContext';
 import { toast } from 'react-toastify';
 import { saveOrder, updateProduct, getClients } from '../firebase/api';
 import { format } from "date-fns";
+import { auth } from '../firebase/config'; // <-- agregué esta línea
 
 const Cart = () => {
   const { cartItems, removeFromCart, clearCart, totalAmount, setCartItems } = useContext(CartContext);
   const [clients, setClients] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState(null);
-  const [password, setPassword] = useState(''); // Estado para la contraseña
- const [newOrderNumber, setNewOrderNumber] = useState(null); // Estado para el número del pedido
-  //const [newOrderId, setNewOrderId] = useState(null); // Estado para el ID del nuevo pedido
+  const [newOrderNumber, setNewOrderNumber] = useState(null);
 
   useEffect(() => {
     const fetchClients = async () => {
@@ -22,16 +21,7 @@ const Cart = () => {
 
     const orderNumber = format(new Date(), "yyyyMMddHHmmss");
     setNewOrderNumber(orderNumber);
-
-    // const fetchOrderCount = async () => {
-    //   const orderCount = await getOrdersCount();  // Esta función debe devolver el número total de pedidos
-    //   setNewOrderNumber(orderCount + 1); // El siguiente número de pedido
-    // };
-
-    //fetchOrderCount();
   }, []);
-
-
 
   const handleSaveOrder = async () => {
     if (!selectedClient) {
@@ -39,8 +29,14 @@ const Cart = () => {
       return;
     }
 
-    // Generar un ID único para el nuevo pedido
-    //const orderId = `order_${Date.now()}`;
+    const currentUser = auth.currentUser;
+    if (!currentUser) {
+      toast.error("No hay usuario logueado.");
+      return;
+    }
+
+    const vendedorName = currentUser.displayName || "Desconocido";
+    const vendedorEmail = currentUser.email || "Desconocido";
 
     const orderDetails = {
       number: newOrderNumber,
@@ -50,6 +46,8 @@ const Cart = () => {
       total: totalAmount(),
       entregado: false,
       pagado: false,
+      vendedorName: vendedorName, // <-- acá agregué el vendedor
+      vendedorEmail: vendedorEmail,
     };
 
     await saveOrder(orderDetails);
@@ -177,24 +175,15 @@ const Cart = () => {
 
           {selectedClient && (
             <div className="mb-3">
-              <strong>Nombre:</strong> {selectedClient.name}
+              <strong>Cliente:</strong> {selectedClient.name}
             </div>
           )}
 
-          <div className="mb-3">
-            <input
-              type="password"
-              className="form-control"
-              placeholder="Contraseña"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </div>
 
           <button
             className="btn btn-success"
             onClick={handleSaveOrder}
-            disabled={!selectedClient || password !== "1015"}
+            disabled={!selectedClient}
           >
             Guardar Pedido
           </button>

@@ -1,6 +1,26 @@
-.fixed-size-img {
-    width: 300px; /* Establece el ancho deseado */
-    height: 300px; /* Establece la altura deseada */
-    object-fit: cover; /* Asegura que la imagen se recorte si no mantiene las proporciones */
-  }
-  
+.product-img-container {
+  width: 250px;
+  height: 250px;
+  margin: 0 auto; /* centra la imagen */
+  overflow: hidden;
+  border-radius: 8px; /* opcional, bordes redondeados */
+}
+
+.product-img-container img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+
+  input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Elimina las flechitas en Firefox */
+input[type=number] {
+  -moz-appearance: textfield;
+}

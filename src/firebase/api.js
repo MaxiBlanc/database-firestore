@@ -10,6 +10,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./config";
 
+
 const productsCollection = "Products";
 const ordersCollection = "Orders";
 
@@ -144,6 +145,6 @@ export const getOrders2 = async () => {
   }
 };
 
-
+export const getBrands = () => getDocs(collection(db, "brands"));
 
 

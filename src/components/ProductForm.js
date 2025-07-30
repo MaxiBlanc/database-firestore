@@ -2,70 +2,111 @@ import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import { saveProduct, getProduct, updateProduct } from "../firebase/api";
 import { useParams, useNavigate } from "react-router-dom";
+import { getDocs, collection } from "firebase/firestore";
+import { db } from "../firebase/config";
 
 const initialState = {
   name: "",
   stock: 0,
   img: "",
   price: 0,
-  brand: "",
-  password: "" // Nueva propiedad para la contraseña
+  brand: ""
 };
 
-export const ProductForm = (props) => {
+export const ProductForm = () => {
   const [Product, setProduct] = useState(initialState);
+  const [uploading, setUploading] = useState(false);
+  const [brands, setBrands] = useState([]);
   const params = useParams();
   const navigate = useNavigate();
 
   const handleInputChange = ({ target: { name, value } }) =>
     setProduct({ ...Product, [name]: value });
 
+  const handleImageUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("upload_preset", "database");
+
+    try {
+      const res = await fetch(
+        "https://api.cloudinary.com/v1_1/da1vmx0yr/image/upload",
+        {
+          method: "POST",
+          body: formData,
+        }
+      );
+      const data = await res.json();
+      setProduct((prev) => ({ ...prev, img: data.secure_url }));
+      toast.success("Imagen subida correctamente");
+    } catch (error) {
+      console.error("Error subiendo la imagen:", error);
+      toast.error("Error al subir la imagen");
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Verificar si el campo de imagen está vacío
     if (!Product.img) {
       setProduct((prevState) => ({
         ...prevState,
-        img: "https://hipernova.mx/wp-content/uploads/2023/02/COMO-VENDER-UN-PRODUCTO-HIPERNOVA1.png",
+        img:
+          "https://hipernova.mx/wp-content/uploads/2023/02/COMO-VENDER-UN-PRODUCTO-HIPERNOVA1.png",
       }));
     }
 
     try {
-      // Crear una copia de Product sin la propiedad password
       const productData = { ...Product };
-      delete productData.password;
 
       if (!params.id) {
         await saveProduct(productData);
-        toast("Nuevo producto agregado", { type: "success" });
+        toast.success("Nuevo producto agregado");
       } else {
         await updateProduct(params.id, productData);
-        toast("Producto actualizado", { type: "success" });
+        toast.success("Producto actualizado");
       }
 
-      // Limpiar el formulario
       setProduct(initialState);
       navigate("/");
     } catch (error) {
       console.error("Error al guardar el producto:", error);
-      toast("Error al guardar el producto", { type: "error" });
+      toast.error("Error al guardar el producto");
     }
   };
 
   const getProductById = async (id) => {
     try {
       const doc = await getProduct(id);
-      setProduct({ ...doc.data(), password: "" }); // Resetea el campo de contraseña al cargar
+      setProduct({ ...doc.data() });
     } catch (error) {
       console.error(error);
     }
   };
 
-  useEffect(() => {
-    if (params.id) {
-      getProductById(params.id);
+  const fetchBrands = async () => {
+    try {
+      const querySnapshot = await getDocs(collection(db, "brands"));
+      const brandList = querySnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      setBrands(brandList);
+    } catch (error) {
+      console.error("Error al obtener las marcas:", error);
+      toast.error("No se pudieron cargar las marcas");
     }
+  };
+
+  useEffect(() => {
+    if (params.id) getProductById(params.id);
+    fetchBrands();
   }, [params.id]);
 
   return (
@@ -101,20 +142,26 @@ export const ProductForm = (props) => {
           />
         </div>
 
-        <label htmlFor="img">Ingrese un URL de imagen:</label>
-        <div className="input-group">
-          <div className="input-group-text bg-dark">
-            <i className="material-icons">insert_link</i>
+        <label htmlFor="imageUpload">Subir imagen desde tu computadora:</label>
+        <input
+          type="file"
+          id="imageUpload"
+          accept="image/*"
+          className="form-control mb-3"
+          onChange={handleImageUpload}
+          disabled={uploading}
+        />
+        {uploading && <p>Subiendo imagen...</p>}
+
+        {Product.img && (
+          <div className="mb-3 text-center">
+            <img
+              src={Product.img}
+              alt="Imagen del producto"
+              style={{ maxWidth: "250px", maxHeight: "250px" }}
+            />
           </div>
-          <input
-            type="text"
-            className="form-control mb-3"
-            placeholder="Ingrese URL de imagen"
-            name="img"
-            value={Product.img}
-            onChange={handleInputChange}
-          />
-        </div>
+        )}
 
         <label htmlFor="price">Precio del Producto:</label>
         <div className="input-group">
@@ -139,37 +186,21 @@ export const ProductForm = (props) => {
           onChange={handleInputChange}
         >
           <option value="">Selecciona una marca</option>
-          <option value="marca-a">Marca A</option>
-          <option value="marca-b">Marca B</option>
-          <option value="marca-c">Marca C</option>
-          <option value="marca-d">Marca D</option>
-          <option value="marca-e">Marca E</option>
+          {brands.map((b) => (
+            <option key={b.id} value={b.name}>
+              {b.name}
+            </option>
+          ))}
         </select>
 
-        {/* Campo de contraseña */}
-        <label htmlFor="password">Contraseña:</label>
-        <div className="input-group">
-          <div className="input-group-text bg-dark">
-            <i className="material-icons">lock</i>
-          </div>
-          <input
-            type="password"
-            value={Product.password}
-            name="password"
-            placeholder="Ingrese la contraseña"
-            className="form-control mb-3"
-            onChange={handleInputChange}
-          />
-        </div>
-        <br></br>
+        <br />
         <button
           className="btn btn-primary btn-block"
           disabled={
             !Product.name ||
             !Product.stock ||
             !Product.price ||
-            !Product.brand ||
-            Product.password !== "1015" // Verificación de contraseña
+            !Product.brand
           }
         >
           {params.id ? "Actualizar" : "Guardar"}

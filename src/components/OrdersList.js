@@ -1,17 +1,16 @@
-import { useState, useEffect, useCallback} from "react";
+import { useState, useEffect, useCallback } from "react";
 import { getOrders2, updateOrderStatus, updateProduct } from "../firebase/api";
 import jsPDF from "jspdf";
 import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg";
-import { format, parse, isValid } from "date-fns"; // Importamos funciones de date-fns
-import {
-  doc,
-  getDoc,
-  deleteDoc,
-} from "firebase/firestore";
+import { format, parse, isValid } from "date-fns";
+import { doc, getDoc, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase/config";
-
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../firebase/config";
 
 const OrdersList = () => {
+  const adminEmail = "maxiblanc240801@gmail.com";
+
   const [orders, setOrders] = useState([]);
   const [clients, setClients] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -21,76 +20,89 @@ const OrdersList = () => {
   const [endDate, setEndDate] = useState("");
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [deliveryFilter, setDeliveryFilter] = useState("all");
-  const [totalRecaudado, setTotalRecaudado] = useState(0); // Estado para el total recaudado
+  const [totalRecaudado, setTotalRecaudado] = useState(0);
 
-  
-  const handleDeleteOrder = async (orderId, items) => {
-    const password = prompt("Por favor, ingresa la contraseña para eliminar el pedido:");
-  
-    if (password !== "1015") {
-      alert("Contraseña incorrecta. No se puede eliminar el pedido.");
-      return; // Salir de la función si la contraseña es incorrecta
-    }
-  
-    try {
-      // 1. Actualizar el stock de los productos de este pedido
-      for (const item of items) {
-        const productRef = doc(db, "Products", item.id); // Obtener el documento del producto
-        const productSnap = await getDoc(productRef);
-  
-        if (productSnap.exists()) {
-          const productData = productSnap.data();
-          const updatedStock = productData.stock + item.quantity; // Actualizar el stock
-          await updateProduct(item.id, { stock: updatedStock }); // Actualizar el producto en la base de datos
+  // Nuevo estado para email usuario logueado
+  const [userEmail, setUserEmail] = useState(null);
+
+  // Solo para admin: lista de vendedores y filtro por vendedor
+  const [vendedores, setVendedores] = useState([]);
+  const [vendedorFiltro, setVendedorFiltro] = useState("");
+
+  // Detectar usuario logueado
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setUserEmail(user.email);
+        // Si es admin, limpiar filtro vendedor para que pueda elegir
+        if (user.email === adminEmail) {
+          setVendedorFiltro("");
         } else {
-          console.error(`Producto con ID ${item.id} no encontrado.`);
+          // Si es usuario normal, no hay filtro vendedor
+          setVendedorFiltro("");
         }
+      } else {
+        setUserEmail(null);
+        setVendedorFiltro("");
       }
-  
-      // 2. Eliminar el pedido de la colección 'Orders' en Firestore
-      const orderRef = doc(db, "Orders", orderId); // Obtener el documento del pedido
-      await deleteDoc(orderRef); // Eliminar el pedido de la base de datos
-  
-      // 3. Eliminar el pedido de la lista de pedidos local
-      setOrders(orders.filter(order => order.id !== orderId)); // Elimina el pedido de la lista de pedidos local
-      setFilteredOrders(filteredOrders.filter(order => order.id !== orderId)); // Elimina el pedido de los pedidos filtrados
-  
-      alert("Pedido eliminado y stock actualizado correctamente.");
-    } catch (error) {
-      console.error("Error al eliminar el pedido:", error);
-      alert("Hubo un error al eliminar el pedido.");
-    }
-  };
-  
+    });
+    return () => unsubscribe();
+  }, []);
 
-
+  // Traer pedidos dependiendo del usuario
   const fetchOrders = async () => {
     try {
-      const orders = await getOrders2();  // Obtener los pedidos desde Firestore
-      console.log("Pedidos obtenidos:", orders); // Log para verificar los pedidos
-      setOrders(orders);  // Actualiza el estado con los pedidos
-      setFilteredOrders(orders);  // También actualiza el estado de los pedidos filtrados
+      const allOrders = await getOrders2();
+      if (userEmail === adminEmail) {
+        // Admin ve todos
+        setOrders(allOrders);
+        setFilteredOrders(allOrders);
+      } else if (userEmail) {
+        // Usuario normal ve solo sus pedidos
+        const userOrders = allOrders.filter(order => order.vendedorEmail === userEmail);
+        console.log("lamentable", allOrders.map(order => order.vendedorEmail), userEmail)
+        setOrders(userOrders);
+        setFilteredOrders(userOrders);
+      } else {
+        // No logueado, lista vacía
+        setOrders([]);
+        setFilteredOrders([]);
+      }
     } catch (error) {
       console.error("Error al obtener los pedidos: ", error);
     }
   };
-    
 
+  // Actualizar pedidos cuando cambia userEmail
+  useEffect(() => {
+    if (userEmail) fetchOrders();
+    else {
+      setOrders([]);
+      setFilteredOrders([]);
+    }
+  }, [userEmail]);
+
+  // Obtener lista clientes única
   const fetchClients = useCallback(() => {
     const clientList = orders.map(order => order.client);
     setClients([...new Set(clientList)]);
-  }, [orders]); // 'orders' es la dependencia para 'fetchClients'
-
-
-  useEffect(() => {
-    fetchOrders();
-  }, []);
+  }, [orders]);
 
   useEffect(() => {
     if (orders.length > 0) {
       fetchClients();
     }
   }, [orders, fetchClients]);
+
+  // Solo admin obtiene lista de vendedores para filtro
+  useEffect(() => {
+    if (userEmail === adminEmail && orders.length > 0) {
+      const uniqueVendedores = [...new Set(orders.map(o => o.vendedorName))];
+      setVendedores(uniqueVendedores);
+    } else {
+      setVendedores([]);
+    }
+  }, [orders, userEmail]);
 
   const filterOrdersByClient = (clientName) => {
     setSearchTerm(clientName);
@@ -104,28 +116,33 @@ const OrdersList = () => {
   };
 
   const convertToDate = (dateString) => {
-  const parsedDate = parse(dateString, "yyyy-MM-dd", new Date());
-  // Asegúrate de que la fecha es válida
-  return isValid(parsedDate) ? parsedDate : null;
-};
+    const parsedDate = parse(dateString, "yyyy-MM-dd", new Date());
+    return isValid(parsedDate) ? parsedDate : null;
+  };
 
-const adjustDateForTimezone = (dateString) => {
-  const date = new Date(dateString);
-  date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
-  return date;
-};
+  const adjustDateForTimezone = (dateString) => {
+    const date = new Date(dateString);
+    date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+    return date;
+  };
 
-
-  
+  // Aplicar filtros (sin filtrar vendedor para usuarios normales)
   const applyFilters = useCallback(() => {
     let filtered = orders;
-  
+
+    if (userEmail === adminEmail) {
+      if (vendedorFiltro && vendedorFiltro !== "") {
+        filtered = filtered.filter(order => order.vendedorName === vendedorFiltro);
+      }
+    }
+    // Usuarios normales ya tienen solo sus pedidos en orders
+
     if (selectedClient) {
       filtered = filtered.filter(order =>
         order.client.toLowerCase().includes(selectedClient.toLowerCase())
       );
     }
-  
+
     if (startDate) {
       const start = parse(startDate, "yyyy-MM-dd", new Date());
       filtered = filtered.filter(order => {
@@ -133,7 +150,7 @@ const adjustDateForTimezone = (dateString) => {
         return orderDate >= start;
       });
     }
-  
+
     if (endDate) {
       const end = parse(endDate, "yyyy-MM-dd", new Date());
       filtered = filtered.filter(order => {
@@ -141,59 +158,87 @@ const adjustDateForTimezone = (dateString) => {
         return orderDate <= end;
       });
     }
-  
+
     if (paymentFilter === "paid") {
       filtered = filtered.filter(order => order.pagado);
     } else if (paymentFilter === "pending") {
       filtered = filtered.filter(order => !order.pagado);
     }
-  
+
     if (deliveryFilter === "delivered") {
       filtered = filtered.filter(order => order.entregado);
     } else if (deliveryFilter === "pending") {
       filtered = filtered.filter(order => !order.entregado);
     }
-  
-    setFilteredOrders(filtered);
-  
-    // Calcular el total recaudado de los pedidos filtrados
+    
+filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
+setFilteredOrders(filtered);
+
     const total = filtered.reduce((sum, order) => sum + order.total, 0);
     setTotalRecaudado(total);
-  }, [orders, selectedClient, startDate, endDate, paymentFilter, deliveryFilter]);
-    
+  }, [orders, selectedClient, startDate, endDate, paymentFilter, deliveryFilter, vendedorFiltro, userEmail]);
 
   useEffect(() => {
     applyFilters();
-  }, [searchTerm, selectedClient, startDate, endDate, paymentFilter, deliveryFilter, orders, applyFilters]);
-  
+  }, [searchTerm, selectedClient, startDate, endDate, paymentFilter, deliveryFilter, vendedorFiltro, orders, applyFilters, userEmail]);
+
   const resetFilters = () => {
-    setSearchTerm("");
-    setSelectedClient(null);
-    setStartDate("");
-    setEndDate("");
-    setPaymentFilter("all");
-    setDeliveryFilter("all");
-    setFilteredOrders(orders);
-    setTotalRecaudado(orders.reduce((sum, order) => sum + order.total, 0)); // Actualiza el total sin filtros
+    setTimeout(() => {
+      setSearchTerm("");
+      setSelectedClient(null);
+      setStartDate("");
+      setEndDate("");
+      setPaymentFilter("all");
+      setDeliveryFilter("all");
+      setFilteredOrders(orders);
+      setTotalRecaudado(orders.reduce((sum, order) => sum + order.total, 0));
+
+      // Solo admin puede limpiar filtro vendedor
+      if (userEmail === adminEmail) {
+        setVendedorFiltro("");
+      }
+      // Usuarios normales no hacen nada, filtro vendedor queda intacto
+    }, 300);
   };
-  
- const updateOrderStatusHandler = async (orderId, field, value) => {
-    const password = prompt("Ingrese la contraseña para confirmar el cambio:");
-    
-    if (password === "1015") {
-      await updateOrderStatus(orderId, { [field]: value });
-      const updatedOrders = orders.map(order =>
-        order.id === orderId ? { ...order, [field]: value } : order
-      );
-      setOrders(updatedOrders);
-      setFilteredOrders(updatedOrders);
-      alert("Cambio realizado con éxito.");
-    } else {
-      alert("Contraseña incorrecta. No se realizó el cambio.");
+
+  const handleDeleteOrder = async (orderId, items) => {
+
+    try {
+      for (const item of items) {
+        const productRef = doc(db, "Products", item.id);
+        const productSnap = await getDoc(productRef);
+
+        if (productSnap.exists()) {
+          const productData = productSnap.data();
+          const updatedStock = productData.stock + item.quantity;
+          await updateProduct(item.id, { stock: updatedStock });
+        } else {
+          console.error(`Producto con ID ${item.id} no encontrado.`);
+        }
+      }
+
+      const orderRef = doc(db, "Orders", orderId);
+      await deleteDoc(orderRef);
+
+      setOrders(orders.filter(order => order.id !== orderId));
+      setFilteredOrders(filteredOrders.filter(order => order.id !== orderId));
+
+      alert("Pedido eliminado y stock actualizado correctamente.");
+    } catch (error) {
+      console.error("Error al eliminar el pedido:", error);
+      alert("Hubo un error al eliminar el pedido.");
     }
   };
-  
-     
+
+  const updateOrderStatusHandler = async (orderId, field, value) => {
+    await updateOrderStatus(orderId, { [field]: value });
+const updatedOrders = orders.map(order =>
+  order.id === orderId ? { ...order, [field]: value } : order
+);
+setOrders(updatedOrders);
+setFilteredOrders(updatedOrders);
+alert("Cambio realizado con éxito.");
+  };
 
   const centerText = (doc, text, yPosition) => {
     const pageWidth = doc.internal.pageSize.width;
@@ -201,7 +246,7 @@ const adjustDateForTimezone = (dateString) => {
     const x = (pageWidth - textWidth) / 2;
     doc.text(text, x, yPosition);
   };
-  
+
   const centerImage = (doc, image, width, height, yPosition) => {
     const pageWidth = doc.internal.pageSize.width;
     const x = (pageWidth - width) / 2;
@@ -243,152 +288,172 @@ const adjustDateForTimezone = (dateString) => {
         />
         {searchTerm && (
           <ul className="list-group mt-2">
-            {clients.filter(client => client.toLowerCase().includes(searchTerm.toLowerCase())).map((client, index) => (
-              <li
-                key={index}
-                className="list-group-item"
-                onClick={() => filterOrdersByClient(client)}
-                style={{ cursor: 'pointer' }}
-              >
-                {client}
-              </li>
-            ))}
+            {clients
+              .filter(client => client.toLowerCase().includes(searchTerm.toLowerCase()))
+              .map((client, index) => (
+                <li
+                  key={index}
+                  className="list-group-item"
+                  onClick={() => filterOrdersByClient(client)}
+                  style={{ cursor: "pointer" }}
+                >
+                  {client}
+                </li>
+              ))}
           </ul>
         )}
       </div>
-          {selectedClient && (
-            <div className="mb-3">
-              <strong>Cliente seleccionado:</strong> {selectedClient}
-            </div>
-          )}
-<div className="row">
-  <div className="col-12 col-sm-3 mb-3">
-    <label>Fecha desde:</label>
-    <input
-      type="date"
-      className="form-control"
-      value={startDate}
-      onChange={(e) => setStartDate(e.target.value)}
-    />
-  </div>
+      {selectedClient && (
+        <div className="mb-3">
+          <strong>Cliente seleccionado:</strong> {selectedClient}
+        </div>
+      )}
 
-  <div className="col-12 col-sm-3 mb-3">
-    <label>Fecha hasta:</label>
-    <input
-      type="date"
-      className="form-control"
-      value={endDate}
-      onChange={(e) => setEndDate(e.target.value)}
-    />
-  </div>
-  <div className="col-12 col-sm-3 mb-3">
-    <label>Entrega:</label>
-    <select
-      className="form-control"
-      value={deliveryFilter}
-      onChange={(e) => setDeliveryFilter(e.target.value)}
-    >
-      <option value="all">Todos</option>
-      <option value="delivered">Entregado</option>
-      <option value="pending">Pendiente</option>
-    </select>
-  </div>
+      <div className="row">
+        <div className="col-12 col-sm-3 mb-3">
+          <label>Fecha desde:</label>
+          <input
+            type="date"
+            className="form-control"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+          />
+        </div>
 
-  <div className="col-12 col-sm-3 mb-3">
-    <label>Cobro:</label>
-    <select
-      className="form-control"
-      value={paymentFilter}
-      onChange={(e) => setPaymentFilter(e.target.value)}
-    >
-      <option value="all">Todos</option>
-      <option value="paid">Cobrado</option>
-      <option value="pending">Pendiente</option>
-    </select>
-  </div>
+        <div className="col-12 col-sm-3 mb-3">
+          <label>Fecha hasta:</label>
+          <input
+            type="date"
+            className="form-control"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </div>
 
-</div>
+        <div className="col-12 col-sm-3 mb-3">
+          <label>Entrega:</label>
+          <select
+            className="form-control"
+            value={deliveryFilter}
+            onChange={(e) => setDeliveryFilter(e.target.value)}
+          >
+            <option value="all">Todos</option>
+            <option value="delivered">Entregado</option>
+            <option value="pending">Pendiente</option>
+          </select>
+        </div>
 
-      <div className="mb-3">
-        <button className="btn btn-secondary" onClick={resetFilters}>Todos</button>
+        <div className="col-12 col-sm-3 mb-3">
+          <label>Cobro:</label>
+          <select
+            className="form-control"
+            value={paymentFilter}
+            onChange={(e) => setPaymentFilter(e.target.value)}
+          >
+            <option value="all">Todos</option>
+            <option value="paid">Cobrado</option>
+            <option value="pending">Pendiente</option>
+          </select>
+        </div>
       </div>
 
-      <br></br>
-      <h4 className="text-center mb-4">Total Recaudado: ${totalRecaudado}</h4>
+      {/* FILTRO VENDEDOR SOLO PARA ADMIN */}
+      {userEmail === adminEmail && (
+        <div className="mb-3">
+          <label>Filtrar por vendedor:</label>
+          <select
+            className="form-control"
+            value={vendedorFiltro}
+            onChange={(e) => setVendedorFiltro(e.target.value)}
+          >
+            <option value="">Todos</option>
+            {vendedores.filter(vendedor => vendedor && vendedor.trim() !== "")
+            .map((vendedor, i) => (
+              <option key={i} value={vendedor}>
+                {vendedor}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
+      <div className="mb-3">
+        <button className="btn btn-secondary" onClick={resetFilters}>
+          Todos
+        </button>
+      </div>
+
+      <br />
+      <h4 className="text-center mb-4">Total Recaudado: ${totalRecaudado}</h4>
 
       {filteredOrders.length === 0 ? (
         <p className="text-center">No hay pedidos guardados para este cliente o fecha.</p>
       ) : (
-<div className="row">
-  {filteredOrders.map((order) => (
-    <div key={order.id} className="col-12 col-md-6">
-      <div className="card mb-4 order-card">
-        <div className="card-body">
-        <p className="card-title">pedido: #{order.number}</p>
-          <h4 className="card-title">{order.client}</h4>
-          <p className="card-subtitle mb-2 text-muted">Fecha: <td>{format(adjustDateForTimezone(order.date), "dd/MM/yyyy")}</td></p>
-          <p><strong>Total: </strong>${order.total}</p>
+        <div className="row">
+          {filteredOrders.map((order) => (
+            <div key={order.id} className="col-12 col-md-6">
+              <div className="card mb-4 order-card">
+                <div className="card-body">
+                  <p className="card-title">pedido: #{order.number}</p>
+                  <h4 className="card-title">{order.client}</h4>
+                  <h6 className="card-title">{order.vendedorName}</h6>
+                  <p className="card-subtitle mb-2 text-muted">
+                    Fecha: <td>{format(adjustDateForTimezone(order.date), "dd/MM/yyyy")}</td>
+                  </p>
+                  <p>
+                    <strong>Total: </strong>${order.total}
+                  </p>
 
-          {/* Espaciado entre los productos y los botones */}
-          <div className="mt-4">
-            <strong>Productos:</strong>
-            <div className="list-group mt-2">
-              {order.items && order.items.length > 0 ? (
-                order.items.map((item, index) => (
-                  <div key={index} className="list-group-item">
-                    X{item.quantity} <strong>{item.name}</strong>: - ${item.price * item.quantity}
+                  <div className="mt-4">
+                    <strong>Productos:</strong>
+                    <div className="list-group mt-2">
+                      {order.items && order.items.length > 0 ? (
+                        order.items.map((item, index) => (
+                          <div key={index} className="list-group-item">
+                            X{item.quantity} <strong>{item.name}</strong>: - ${item.price * item.quantity}
+                          </div>
+                        ))
+                      ) : (
+                        <p>No hay productos para este pedido.</p>
+                      )}
+                    </div>
                   </div>
-                ))
-              ) : (
-                <p>No hay productos para este pedido.</p>
-              )}
+                  <br />
+
+                  <div className="d-flex justify-content-between mb-3">
+                    <button
+                      className={`btn ${order.pagado ? "btn-success" : "btn-warning"} btn-sm mx-2`}
+                      onClick={() => updateOrderStatusHandler(order.id, "pagado", !order.pagado)}
+                    >
+                      {order.pagado ? "Cobro Realizado" : "Cobro Pendiente"}
+                    </button>
+                    <button
+                      className={`btn ${order.entregado ? "btn-success" : "btn-warning"} btn-sm mx-2`}
+                      onClick={() => updateOrderStatusHandler(order.id, "entregado", !order.entregado)}
+                    >
+                      {order.entregado ? "Entrega Realizada" : "Entrega Pendiente"}
+                    </button>
+                  </div>
+
+                  <div className="d-flex justify-content-center mb-3">
+                    <button className="btn btn-primary" onClick={() => generatePDF(order)}>
+                      Descargar PDF
+                    </button>
+                  </div>
+
+                  <div className="d-flex justify-content-center mb-3">
+                    <button className="btn btn-danger btn-sm" onClick={() => handleDeleteOrder(order.id, order.items)}>
+                      Eliminar Pedido
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-          <br></br>
-
-          {/* Botones de pago y entrega */}
-          <div className="d-flex justify-content-between mb-3">
-          <button
-  className={`btn ${order.pagado ? 'btn-success' : 'btn-warning'} btn-sm mx-2`}
-  onClick={() => updateOrderStatusHandler(order.id, 'pagado', !order.pagado)}
->
-  {order.pagado ? 'Cobro Realizado' : 'Cobro Pendiente'}
-</button>
-<button
-  className={`btn ${order.entregado ? 'btn-success' : 'btn-warning'} btn-sm mx-2`}
-  onClick={() => updateOrderStatusHandler(order.id, 'entregado', !order.entregado)}
->
-  {order.entregado ? 'Entrega Realizada' : 'Entrega Pendiente'}
-</button>
-
-          </div>
-
-          {/* Botón Descargar PDF centrado */}
-          <div className="d-flex justify-content-center mb-3">
-            <button
-              className="btn btn-primary"
-              onClick={() => generatePDF(order)}
-            >
-              Descargar PDF
-            </button>
-          </div>
-          <div className="d-flex justify-content-center mb-3">
-          <button
-            className="btn btn-danger btn-sm"
-            onClick={() => handleDeleteOrder(order.id, order.items)}
-          >
-            Eliminar Pedido
-          </button>
+          ))}
         </div>
-        </div>
-      </div>
-    </div>
-  ))}
-</div>
       )}
     </div>
   );
 };
- 
+
 export default OrdersList;

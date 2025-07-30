@@ -7,22 +7,19 @@ import "./ProductCard.css";
 
 export function ProductCard({ product }) {
   const navigate = useNavigate();
-  const { addToCart } = useContext(CartContext);
-  const [quantity, setQuantity] = useState(1); // Estado para manejar la cantidad
+  const { addToCart, cartItems } = useContext(CartContext);
+  const [quantity, setQuantity] = useState(1);
+
+  const isInCart = cartItems.some((item) => item.id === product.id);
 
   const onDeleteProduct = async (id) => {
-    const password = prompt("Ingrese la contraseña para confirmar la eliminación:");
-    if (password === "1015") {
-      if (window.confirm("¿Estás seguro de que deseas eliminar este producto?")) {
-        await deleteProduct(id);
-        toast("Producto eliminado exitosamente", {
-          type: "error",
-          autoClose: 2000,
-        });
-        handleRefresh();
-      }
-    } else {
-      alert("Contraseña incorrecta. No se eliminó el producto.");
+    if (window.confirm("¿Estás seguro de que deseas eliminar este producto?")) {
+      await deleteProduct(id);
+      toast("Producto eliminado exitosamente", {
+        type: "success",
+        autoClose: 2000,
+      });
+      handleRefresh();
     }
   };
 
@@ -38,20 +35,23 @@ export function ProductCard({ product }) {
     } else if (quantity > product.stock) {
       alert(`No puedes agregar más de ${product.stock} unidades de ${product.name}.`);
     } else {
-      addToCart(product, quantity); // Pasa el producto y la cantidad a la función addToCart
-      setQuantity(1); // Reinicia la cantidad después de agregar
+      addToCart(product, quantity);
+      setQuantity(1);
     }
   };
 
+  const increaseQty = () => {
+    if (quantity < product.stock) setQuantity(quantity + 1);
+  };
+
+  const decreaseQty = () => {
+    if (quantity > 1) setQuantity(quantity - 1);
+  };
+
   return (
-    <div
-      className="card mb-3 card-product"
-      key={product.id}
-      style={{ width: "18rem" }}
-    >
+    <div className="card mb-3 card-product" style={{ width: "18rem" }}>
       <div className="card-body">
         <div className="d-flex justify-content-between">
-          {/* Botón de Editar */}
           <button
             className="btn btn-warning btn-sm d-flex align-items-center"
             onClick={(e) => {
@@ -62,7 +62,6 @@ export function ProductCard({ product }) {
             <i className="material-icons">edit</i>
           </button>
 
-          {/* Botón de Eliminar */}
           <button
             className="btn btn-danger btn-sm d-flex align-items-center"
             onClick={(e) => {
@@ -77,39 +76,50 @@ export function ProductCard({ product }) {
         <div className="d-flex justify-content-center text-center">
           <h4>{product.name}</h4>
         </div>
-        <div className="d-flex justify-content-center">
+
+        <div className="product-img-container">
           <img
-            src={product.img ? product.img : "https://via.placeholder.com/250"}
-            alt="Descripción de la imagen"
-            className="img-fluid fixed-size-img"
-            style={{ maxWidth: "250px", height: "250px" }}
+            src={product.img ? product.img : "https://via.placeholder.com/300"}
+            alt={product.name}
           />
         </div>
+
         <div className="d-flex justify-content-center">
           <h4>Stock: {product.stock}</h4>
         </div>
         <div className="d-flex justify-content-center">
           <h4>Price: ${product.price}</h4>
         </div>
+
         <div className="d-flex justify-content-center align-items-center mt-3">
+          <button className="btn btn-secondary" onClick={decreaseQty}>-</button>
           <input
             type="number"
-            className="form-control"
-            style={{ width: "80px", marginRight: "10px" }}
+            className="form-control mx-2 text-center"
+            style={{ width: "60px" }}
             value={quantity}
             onChange={(e) => {
-              const value = parseInt(e.target.value, 10);
-              if (value >= 0 && value <= product.stock) {
-                setQuantity(value);
+              const value = e.target.value;
+              if (value === "") {
+                setQuantity("");
+                return;
+              }
+              const num = parseInt(value, 10);
+              if (!isNaN(num) && num >= 1 && num <= product.stock) {
+                setQuantity(num);
               }
             }}
-            min="0"
+            min="1"
             max={product.stock}
           />
+          <button className="btn btn-secondary" onClick={increaseQty}>+</button>
+        </div>
+
+        <div className="d-flex justify-content-center align-items-center mt-2">
           <button
-            className="btn btn-primary d-flex align-items-center justify-content-center"
+            className={`btn ${isInCart ? "btn-success" : "btn-primary"} d-flex align-items-center justify-content-center`}
             onClick={(e) => {
-              e.stopPropagation(); // Evita que se dispare el evento de navegación
+              e.stopPropagation();
               handleAddToCart();
             }}
           >
