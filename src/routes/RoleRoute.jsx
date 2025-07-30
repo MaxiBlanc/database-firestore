@@ -11,7 +11,7 @@ export default function RoleRoute({ children }) {
   if (!user) return <Navigate to="/login" />;
 
   // Si el user NO es el admin, redirige al inicio
-  if (user.email !== "maxiblanc240801@gmail.com") {
+  if (user.email !== "admin@demo-distribuidora.com") {
     return <Navigate to="/" />;
   }
 

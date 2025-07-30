@@ -9,7 +9,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase/config";
 
 const OrdersList = () => {
-  const adminEmail = "maxiblanc240801@gmail.com";
+  const adminEmail = "admin@demo-distribuidora.com";
 
   const [orders, setOrders] = useState([]);
   const [clients, setClients] = useState([]);
@@ -80,7 +80,7 @@ const OrdersList = () => {
       setOrders([]);
       setFilteredOrders([]);
     }
-  }, [userEmail]);
+  }, [fetchOrders, userEmail]);
 
   // Obtener lista clientes única
   const fetchClients = useCallback(() => {

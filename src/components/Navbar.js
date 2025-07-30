@@ -73,7 +73,7 @@ export const Navbar = () => {
                   <i className="material-icons align-middle me-2">person_add</i> Cliente
                 </Link>
               </li>
-              {user && user.email === "maxiblanc240801@gmail.com" && (
+              {user && user.email === "admin@demo-distribuidora.com" && (
   <>
               <li>
                 <Link to="/orderspage" className="dropdown-item" onClick={handleMenuItemClick}>
