@@ -49,38 +49,36 @@ const OrdersList = () => {
     return () => unsubscribe();
   }, []);
 
-  // Traer pedidos dependiendo del usuario
-  const fetchOrders = async () => {
-    try {
-      const allOrders = await getOrders2();
-      if (userEmail === adminEmail) {
-        // Admin ve todos
-        setOrders(allOrders);
-        setFilteredOrders(allOrders);
-      } else if (userEmail) {
-        // Usuario normal ve solo sus pedidos
-        const userOrders = allOrders.filter(order => order.vendedorEmail === userEmail);
-        console.log("lamentable", allOrders.map(order => order.vendedorEmail), userEmail)
-        setOrders(userOrders);
-        setFilteredOrders(userOrders);
-      } else {
-        // No logueado, lista vacía
-        setOrders([]);
-        setFilteredOrders([]);
-      }
-    } catch (error) {
-      console.error("Error al obtener los pedidos: ", error);
-    }
-  };
-
-  // Actualizar pedidos cuando cambia userEmail
-  useEffect(() => {
-    if (userEmail) fetchOrders();
-    else {
+// Traer pedidos dependiendo del usuario (corregido con useCallback)
+const fetchOrders = useCallback(async () => {
+  try {
+    const allOrders = await getOrders2();
+    if (userEmail === adminEmail) {
+      setOrders(allOrders);
+      setFilteredOrders(allOrders);
+    } else if (userEmail) {
+      const userOrders = allOrders.filter(order => order.vendedorEmail === userEmail);
+      setOrders(userOrders);
+      setFilteredOrders(userOrders);
+    } else {
       setOrders([]);
       setFilteredOrders([]);
     }
-  }, [fetchOrders, userEmail]);
+  } catch (error) {
+    console.error("Error al obtener los pedidos: ", error);
+  }
+}, [userEmail, adminEmail]); // Dependencias necesarias
+
+
+  // Actualizar pedidos cuando cambia userEmail
+useEffect(() => {
+  if (userEmail) fetchOrders();
+  else {
+    setOrders([]);
+    setFilteredOrders([]);
+  }
+}, [fetchOrders, userEmail]);
+
 
   // Obtener lista clientes única
   const fetchClients = useCallback(() => {
