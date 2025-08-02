@@ -158,10 +158,12 @@ useEffect(() => {
     }
 
     if (paymentFilter === "paid") {
-      filtered = filtered.filter(order => order.pagado);
-    } else if (paymentFilter === "pending") {
-      filtered = filtered.filter(order => !order.pagado);
-    }
+  filtered = filtered.filter(order => order.pagado === true);
+} else if (paymentFilter === "pending") {
+  filtered = filtered.filter(order => order.pagado === false);
+} else if (paymentFilter === "half") {
+  filtered = filtered.filter(order => order.pagado === "half");
+}
 
     if (deliveryFilter === "delivered") {
       filtered = filtered.filter(order => order.entregado);
@@ -172,7 +174,13 @@ useEffect(() => {
 filtered.sort((a, b) => new Date(b.date) - new Date(a.date));
 setFilteredOrders(filtered);
 
-    const total = filtered.reduce((sum, order) => sum + order.total, 0);
+const total = filtered.reduce((sum, order) => {
+  if (order.pagado === true) return sum + order.total;
+  if (order.pagado === "half") return sum + order.total / 2;
+  return sum;
+}, 0);
+
+
     setTotalRecaudado(total);
   }, [orders, selectedClient, startDate, endDate, paymentFilter, deliveryFilter, vendedorFiltro, userEmail]);
 
@@ -420,11 +428,26 @@ alert("Cambio realizado con éxito.");
 
                   <div className="d-flex justify-content-between mb-3">
                     <button
-                      className={`btn ${order.pagado ? "btn-success" : "btn-warning"} btn-sm mx-2`}
-                      onClick={() => updateOrderStatusHandler(order.id, "pagado", !order.pagado)}
-                    >
-                      {order.pagado ? "Cobro Realizado" : "Cobro Pendiente"}
-                    </button>
+  className={`btn ${
+    order.pagado === true
+      ? "btn-success"
+      : order.pagado === "half"
+      ? "btn-info"
+      : "btn-warning"
+  } btn-sm mx-2`}
+  onClick={() => {
+    const nextState =
+      order.pagado === false ? "half" : order.pagado === "half" ? true : false;
+    updateOrderStatusHandler(order.id, "pagado", nextState);
+  }}
+>
+  {order.pagado === true
+    ? "Cobro Realizado"
+    : order.pagado === "half"
+    ? "Cobro 50%"
+    : "Cobro Pendiente"}
+</button>
+
                     <button
                       className={`btn ${order.entregado ? "btn-success" : "btn-warning"} btn-sm mx-2`}
                       onClick={() => updateOrderStatusHandler(order.id, "entregado", !order.entregado)}
