@@ -24,41 +24,61 @@ const Cart = () => {
   }, []);
 
   const handleSaveOrder = async () => {
+    if (saving) return; // Evita doble click
+    setSaving(true);
+
+    // Validación de cliente
     if (!selectedClient) {
       toast.error("Por favor, selecciona un cliente.");
+      setSaving(false);
       return;
     }
 
     const currentUser = auth.currentUser;
     if (!currentUser) {
       toast.error("No hay usuario logueado.");
+      setSaving(false);
       return;
     }
 
-    const vendedorName = currentUser.displayName || "Desconocido";
-    const vendedorEmail = currentUser.email || "Desconocido";
+    try {
+      const vendedorName = currentUser.displayName || "Desconocido";
+      const vendedorEmail = currentUser.email || "Desconocido";
 
-    const orderDetails = {
-      number: newOrderNumber,
-      client: selectedClient.name,
-      date: format(new Date(), "yyyy-MM-dd"),
-      items: cartItems,
-      total: totalAmount(),
-      entregado: false,
-      pagado: false,
-      vendedorName: vendedorName, // <-- acá agregué el vendedor
-      vendedorEmail: vendedorEmail,
-    };
+      const orderDetails = {
+        number: newOrderNumber,
+        client: selectedClient.name,
+        date: format(new Date(), "yyyy-MM-dd"),
+        items: cartItems,
+        total: totalAmount(),
+        entregado: false,
+        pagado: false,
+        vendedorName,
+        vendedorEmail,
+      };
 
-    await saveOrder(orderDetails);
-    toast.success("Pedido guardado con éxito!");
+      // Guardar pedido
+      await saveOrder(orderDetails);
+      toast.success("Pedido guardado con éxito!");
 
-    for (const item of cartItems) {
-      const updatedStock = item.stock - item.quantity;
-      await updateProduct(item.id, { stock: updatedStock });
+      // Actualizar stock de cada producto
+      for (const item of cartItems) {
+        const updatedStock = item.stock - item.quantity;
+        if (updatedStock < 0) {
+          toast.error(`Stock insuficiente para ${item.name}`);
+          continue;
+        }
+        await updateProduct(item.id, { stock: updatedStock });
+      }
+
+      // Limpiar carrito
+      clearCart();
+    } catch (error) {
+      console.error("Error al guardar pedido:", error);
+      toast.error("Ocurrió un error al guardar el pedido");
+    } finally {
+      setTimeout(() => setSaving(false), 1000);
     }
-
-    clearCart();
   };
 
   const incrementQuantity = (item) => {
@@ -181,12 +201,12 @@ const Cart = () => {
 
 
           <button
-            className="btn btn-success"
-            onClick={handleSaveOrder}
-            disabled={!selectedClient}
-          >
-            Guardar Pedido
-          </button>
+      className="btn btn-primary"
+      onClick={handleSaveOrder}
+      disabled={saving} // Solo bloquea mientras se guarda
+    >
+      {saving ? "Guardando..." : "Guardar Pedido"}
+    </button>
         </div>
       )}
     </div>
