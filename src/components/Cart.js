@@ -11,6 +11,8 @@ const Cart = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState(null);
   const [newOrderNumber, setNewOrderNumber] = useState(null);
+  const [saving, setSaving] = useState(false);
+  
 
   useEffect(() => {
     const fetchClients = async () => {
