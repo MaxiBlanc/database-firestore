@@ -496,7 +496,7 @@ alert("Cambio realizado con éxito.");
                     <button className="btn btn-danger btn-sm" onClick={() => handleDeleteOrder(order.id, order.items)}>
                       Eliminar Pedido
                     </button>
-                    <button onClick={() => handleEditOrder(order)}>Editar</button>
+                    <button className="btn btn-danger btn-sm" onClick={() => handleEditOrder(order)}>Editar</button>
                   </div>
                 </div>
               </div>
