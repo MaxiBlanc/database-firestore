@@ -8,6 +8,8 @@ import { db } from "../firebase/config";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase/config";
 import { useCart } from "../context/CartContext"; // asegurate de importar el contexto
+import { toast } from "react-toastify";
+
 
 const OrdersList = () => {
   const adminEmail = "admin@demo-distribuidora.com";
@@ -68,7 +70,7 @@ const OrdersList = () => {
       });
 
       // 2. Eliminar el pedido (como tu botón eliminar)
-      await deleteOrder(order.id);
+      await handleDeleteOrder(order.id);
 
       toast.success("Pedido cargado en carrito para edición.");
     } catch (error) {
