@@ -7,6 +7,7 @@ import { doc, getDoc, deleteDoc } from "firebase/firestore";
 import { db } from "../firebase/config";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase/config";
+import { useCart } from "../context/CartContext"; // asegurate de importar el contexto
 
 const OrdersList = () => {
   const adminEmail = "admin@demo-distribuidora.com";
@@ -21,6 +22,7 @@ const OrdersList = () => {
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [deliveryFilter, setDeliveryFilter] = useState("all");
   const [totalRecaudado, setTotalRecaudado] = useState(0);
+  const { addToCart, clearCart } = useCart();
 
   // Nuevo estado para email usuario logueado
   const [userEmail, setUserEmail] = useState(null);
@@ -48,6 +50,32 @@ const OrdersList = () => {
     });
     return () => unsubscribe();
   }, []);
+
+  const handleEditOrder = async (order) => {
+    try {
+      clearCart();
+      // 1. Cargar los productos en el carrito
+      order.items.forEach((item) => {
+        addToCart(
+          {
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            stock: item.stock,
+          },
+          item.quantity
+        );
+      });
+
+      // 2. Eliminar el pedido (como tu botón eliminar)
+      await deleteOrder(order.id);
+
+      toast.success("Pedido cargado en carrito para edición.");
+    } catch (error) {
+      console.error("Error al editar pedido:", error);
+      toast.error("No se pudo editar el pedido.");
+    }
+  };
 
 // Traer pedidos dependiendo del usuario (corregido con useCallback)
 const fetchOrders = useCallback(async () => {
@@ -466,6 +494,7 @@ alert("Cambio realizado con éxito.");
                     <button className="btn btn-danger btn-sm" onClick={() => handleDeleteOrder(order.id, order.items)}>
                       Eliminar Pedido
                     </button>
+                    <button onClick={() => handleEditOrder(order)}>Editar</button>
                   </div>
                 </div>
               </div>
