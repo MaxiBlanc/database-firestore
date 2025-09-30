@@ -53,11 +53,11 @@ const OrdersList = () => {
     return () => unsubscribe();
   }, []);
 
-  const handleEditOrder = async (orderId, items) => {
+  const handleEditOrder = async (order, orderId, items) => {
     try {
       clearCart();
       // 1. Cargar los productos en el carrito
-      orderId.items.forEach((item) => {
+      order.items.forEach((item) => {
         addToCart(
           {
             id: item.id,
@@ -499,7 +499,7 @@ alert("Cambio realizado con éxito.");
                     <button className="btn btn-danger btn-sm" onClick={() => handleDeleteOrder(order.id, order.items)}>
                       Eliminar Pedido
                     </button>
-                    <button className="btn btn-danger btn-sm" onClick={() => handleEditOrder(order.id, order.items)}>Editar</button>
+                    <button className="btn btn-danger btn-sm" onClick={() => handleEditOrder(order, order.id, order.items)}>Editar</button>
                   </div>
                 </div>
               </div>
