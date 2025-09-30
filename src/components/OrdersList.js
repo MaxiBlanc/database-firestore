@@ -24,7 +24,7 @@ const OrdersList = () => {
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [deliveryFilter, setDeliveryFilter] = useState("all");
   const [totalRecaudado, setTotalRecaudado] = useState(0);
-  const { addToCart, clearCart } = useCart();
+const { clearCart, setCartItems } = useCart();
 
   // Nuevo estado para email usuario logueado
   const [userEmail, setUserEmail] = useState(null);
@@ -53,34 +53,40 @@ const OrdersList = () => {
     return () => unsubscribe();
   }, []);
 
-  const handleEditOrder = async (order, orderId, items) => {
-    try {
-      clearCart();
-      // 1. Cargar los productos en el carrito
-      order.items.forEach((item) => {
-        addToCart(
-          {
-            id: item.id,
-            name: item.name,
-            img: item.img,
-            price: item.price,
-            stock: item.stock,
-            quantity: item.quantity,
-            brand: item.brand,
-          },
-          item.quantity
-        );
-      });
-
-      // 2. Eliminar el pedido (como tu botón eliminar)
-      await handleDeleteOrder(orderId, items);
-
-      toast.success("Pedido cargado en carrito para edición.");
-    } catch (error) {
-      console.error("Error al editar pedido:", error);
-      toast.error("No se pudo editar el pedido.");
+const handleEditOrder = async (order) => {
+  try {
+    if (!order || !order.items || order.items.length === 0) {
+      toast.error("El pedido no tiene productos.");
+      return;
     }
-  };
+
+    // 1) Vaciar carrito
+    clearCart();
+
+    // 2) Reconstruir el nuevo carrito con todos los items del pedido
+    const newCart = order.items.map((item) => ({
+      id: item.id,
+      name: item.name,
+      img: item.img || item.imgUrl || "", // según cómo lo tengas
+      price: item.price,
+      stock: item.stock ?? 0,
+      quantity: item.quantity,
+      brand: item.brand || "",
+    }));
+
+    // 3) Setear todo el carrito de una sola vez (evita condiciones de carrera)
+    setCartItems(newCart);
+    localStorage.setItem("cartItems", JSON.stringify(newCart));
+
+    // 4) Eliminar el pedido (igual que tu botón eliminar)
+    await handleDeleteOrder(order.id, order.items);
+
+    toast.success("Pedido cargado en carrito para edición.");
+  } catch (error) {
+    console.error("Error al editar pedido:", error);
+    toast.error("No se pudo editar el pedido.");
+  }
+};
 
 // Traer pedidos dependiendo del usuario (corregido con useCallback)
 const fetchOrders = useCallback(async () => {
