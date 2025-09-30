@@ -53,24 +53,27 @@ const OrdersList = () => {
     return () => unsubscribe();
   }, []);
 
-  const handleEditOrder = async (order) => {
+  const handleEditOrder = async (orderId, items) => {
     try {
       clearCart();
       // 1. Cargar los productos en el carrito
-      order.items.forEach((item) => {
+      orderId.items.forEach((item) => {
         addToCart(
           {
             id: item.id,
             name: item.name,
+            img: item.img,
             price: item.price,
             stock: item.stock,
+            quantity: item.quantity,
+            brand: item.brand,
           },
           item.quantity
         );
       });
 
       // 2. Eliminar el pedido (como tu botón eliminar)
-      await handleDeleteOrder(order.id);
+      await handleDeleteOrder(orderId, items);
 
       toast.success("Pedido cargado en carrito para edición.");
     } catch (error) {
@@ -496,7 +499,7 @@ alert("Cambio realizado con éxito.");
                     <button className="btn btn-danger btn-sm" onClick={() => handleDeleteOrder(order.id, order.items)}>
                       Eliminar Pedido
                     </button>
-                    <button className="btn btn-danger btn-sm" onClick={() => handleEditOrder(order)}>Editar</button>
+                    <button className="btn btn-danger btn-sm" onClick={() => handleEditOrder(order.id, order.items)}>Editar</button>
                   </div>
                 </div>
               </div>
