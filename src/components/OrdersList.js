@@ -27,7 +27,7 @@ const OrdersList = () => {
   const { clearCart, setCartItems } = useCart();
 // --- arriba en tu componente ---
 const [currentPage, setCurrentPage] = useState(1);
-const ordersPerPage = 10;
+const ordersPerPage = 1;
 
 // Calcular pedidos para la página actual
 const indexOfLastOrder = currentPage * ordersPerPage;
