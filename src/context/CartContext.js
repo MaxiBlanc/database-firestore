@@ -1,7 +1,12 @@
 import React, { createContext, useState } from 'react';
+import { useContext } from "react";
 
 // Crea el contexto
 export const CartContext = createContext();
+
+export const useCart = () => {
+  return useContext(CartContext);
+};
 
 export const CartProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState(() => {
@@ -43,6 +48,7 @@ export const CartProvider = ({ children }) => {
   const totalAmount = () => {
     return cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
   };
+  
 
   return (
     <CartContext.Provider value={{ cartItems, setCartItems, addToCart, removeFromCart, clearCart, totalAmount }}>
