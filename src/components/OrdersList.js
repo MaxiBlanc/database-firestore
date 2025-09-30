@@ -24,7 +24,24 @@ const OrdersList = () => {
   const [paymentFilter, setPaymentFilter] = useState("all");
   const [deliveryFilter, setDeliveryFilter] = useState("all");
   const [totalRecaudado, setTotalRecaudado] = useState(0);
-const { clearCart, setCartItems } = useCart();
+  const { clearCart, setCartItems } = useCart();
+// --- arriba en tu componente ---
+const [currentPage, setCurrentPage] = useState(1);
+const ordersPerPage = 10;
+
+// Calcular pedidos para la página actual
+const indexOfLastOrder = currentPage * ordersPerPage;
+const indexOfFirstOrder = indexOfLastOrder - ordersPerPage;
+const currentOrders = filteredOrders.slice(indexOfFirstOrder, indexOfLastOrder);
+
+// Número total de páginas
+const totalPages = Math.ceil(filteredOrders.length / ordersPerPage);
+
+const goToPage = (pageNumber) => {
+  if (pageNumber >= 1 && pageNumber <= totalPages) {
+    setCurrentPage(pageNumber);
+  }
+};
 
   // Nuevo estado para email usuario logueado
   const [userEmail, setUserEmail] = useState(null);
@@ -432,87 +449,120 @@ alert("Cambio realizado con éxito.");
       <h4 className="text-center mb-4">Total Recaudado: ${totalRecaudado}</h4>
 
       {filteredOrders.length === 0 ? (
-        <p className="text-center">No hay pedidos guardados para este cliente o fecha.</p>
-      ) : (
-        <div className="row">
-          {filteredOrders.map((order) => (
-            <div key={order.id} className="col-12 col-md-6">
-              <div className="card mb-4 order-card">
-                <div className="card-body">
-                  <p className="card-title">pedido: #{order.number}</p>
-                  <h4 className="card-title">{order.client}</h4>
-                  <h6 className="card-title">{order.vendedorName}</h6>
-                  <p className="card-subtitle mb-2 text-muted">
-                    Fecha: <td>{format(adjustDateForTimezone(order.date), "dd/MM/yyyy")}</td>
-                  </p>
-                  <p>
-                    <strong>Total: </strong>${order.total}
-                  </p>
+  <p className="text-center">No hay pedidos guardados para este cliente o fecha.</p>
+) : (
+  <div className="row">
+    {currentOrders.map((order) => (
+      <div key={order.id} className="col-12 col-md-6">
+        <div className="card mb-4 order-card">
+          <div className="card-body">
+            <p className="card-title">pedido: #{order.number}</p>
+            <h4 className="card-title">{order.client}</h4>
+            <h6 className="card-title">{order.vendedorName}</h6>
+            <p className="card-subtitle mb-2 text-muted">
+              Fecha: <td>{format(adjustDateForTimezone(order.date), "dd/MM/yyyy")}</td>
+            </p>
+            <p>
+              <strong>Total: </strong>${order.total}
+            </p>
 
-                  <div className="mt-4">
-                    <strong>Productos:</strong>
-                    <div className="list-group mt-2">
-                      {order.items && order.items.length > 0 ? (
-                        order.items.map((item, index) => (
-                          <div key={index} className="list-group-item">
-                            X{item.quantity} <strong>{item.name}</strong>: - ${item.price * item.quantity}
-                          </div>
-                        ))
-                      ) : (
-                        <p>No hay productos para este pedido.</p>
-                      )}
+            <div className="mt-4">
+              <strong>Productos:</strong>
+              <div className="list-group mt-2">
+                {order.items && order.items.length > 0 ? (
+                  order.items.map((item, index) => (
+                    <div key={index} className="list-group-item">
+                      X{item.quantity} <strong>{item.name}</strong>: - ${item.price * item.quantity}
                     </div>
-                  </div>
-                  <br />
-
-                  <div className="d-flex justify-content-between mb-3">
-                    <button
-  className={`btn ${
-    order.pagado === true
-      ? "btn-success"
-      : order.pagado === "half"
-      ? "btn-info"
-      : "btn-warning"
-  } btn-sm mx-2`}
-  onClick={() => {
-    const nextState =
-      order.pagado === false ? "half" : order.pagado === "half" ? true : false;
-    updateOrderStatusHandler(order.id, "pagado", nextState);
-  }}
->
-  {order.pagado === true
-    ? "Cobro Realizado"
-    : order.pagado === "half"
-    ? "Cobro 50%"
-    : "Cobro Pendiente"}
-</button>
-
-                    <button
-                      className={`btn ${order.entregado ? "btn-success" : "btn-warning"} btn-sm mx-2`}
-                      onClick={() => updateOrderStatusHandler(order.id, "entregado", !order.entregado)}
-                    >
-                      {order.entregado ? "Entrega Realizada" : "Entrega Pendiente"}
-                    </button>
-                  </div>
-
-                  <div className="d-flex justify-content-center mb-3">
-                    <button className="btn btn-primary" onClick={() => generatePDF(order)}>
-                      Descargar PDF
-                    </button>
-                  </div>
-
-                  <div className="d-flex justify-content-center mb-3">
-                    <button className="btn btn-danger btn-sm" onClick={() => handleDeleteOrder(order.id, order.items)}>
-                      Eliminar Pedido
-                    </button>
-                    <button className="btn btn-danger btn-sm" onClick={() => handleEditOrder(order, order.id, order.items)}>Editar</button>
-                  </div>
-                </div>
+                  ))
+                ) : (
+                  <p>No hay productos para este pedido.</p>
+                )}
               </div>
             </div>
-          ))}
+            <br />
+
+            <div className="d-flex justify-content-between mb-3">
+              <button
+                className={`btn ${
+                  order.pagado === true
+                    ? "btn-success"
+                    : order.pagado === "half"
+                    ? "btn-info"
+                    : "btn-warning"
+                } btn-sm mx-2`}
+                onClick={() => {
+                  const nextState =
+                    order.pagado === false ? "half" : order.pagado === "half" ? true : false;
+                  updateOrderStatusHandler(order.id, "pagado", nextState);
+                }}
+              >
+                {order.pagado === true
+                  ? "Cobro Realizado"
+                  : order.pagado === "half"
+                  ? "Cobro 50%"
+                  : "Cobro Pendiente"}
+              </button>
+
+              <button
+                className={`btn ${order.entregado ? "btn-success" : "btn-warning"} btn-sm mx-2`}
+                onClick={() => updateOrderStatusHandler(order.id, "entregado", !order.entregado)}
+              >
+                {order.entregado ? "Entrega Realizada" : "Entrega Pendiente"}
+              </button>
+            </div>
+
+            <div className="d-flex justify-content-center mb-3">
+              <button className="btn btn-primary" onClick={() => generatePDF(order)}>
+                Descargar PDF
+              </button>
+            </div>
+
+            <div className="d-flex justify-content-center mb-3">
+              <button className="btn btn-danger btn-sm" onClick={() => handleDeleteOrder(order.id, order.items)}>
+                Eliminar Pedido
+              </button>
+              <button className="btn btn-warning btn-sm" onClick={() => handleEditOrder(order)}>
+                Editar
+              </button>
+            </div>
+          </div>
         </div>
-      )}
+      </div>
+    ))}
+  </div>
+)}
+
+
+
+      <div className="d-flex justify-content-center mt-4">
+  <nav>
+    <ul className="pagination">
+      <li className={`page-item ${currentPage === 1 ? "disabled" : ""}`}>
+        <button className="page-link" onClick={() => goToPage(currentPage - 1)}>
+          Anterior
+        </button>
+      </li>
+
+      {Array.from({ length: totalPages }, (_, i) => (
+        <li
+          key={i}
+          className={`page-item ${currentPage === i + 1 ? "active" : ""}`}
+        >
+          <button className="page-link" onClick={() => goToPage(i + 1)}>
+            {i + 1}
+          </button>
+        </li>
+      ))}
+
+      <li className={`page-item ${currentPage === totalPages ? "disabled" : ""}`}>
+        <button className="page-link" onClick={() => goToPage(currentPage + 1)}>
+          Siguiente
+        </button>
+      </li>
+    </ul>
+  </nav>
+</div>
     </div>
   );
 };
