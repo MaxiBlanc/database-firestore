@@ -302,18 +302,18 @@ setFilteredOrders(updatedOrders);
 alert("Cambio realizado con éxito.");
   };
 
-  const centerText = (doc, text, yPosition) => {
-    const pageWidth = doc.internal.pageSize.width;
-    const textWidth = doc.getStringUnitWidth(text) * doc.internal.getFontSize() / doc.internal.scaleFactor;
-    const x = (pageWidth - textWidth) / 2;
-    doc.text(text, x, yPosition);
-  };
+  // const centerText = (doc, text, yPosition) => {
+  //   const pageWidth = doc.internal.pageSize.width;
+  //   const textWidth = doc.getStringUnitWidth(text) * doc.internal.getFontSize() / doc.internal.scaleFactor;
+  //   const x = (pageWidth - textWidth) / 2;
+  //   doc.text(text, x, yPosition);
+  // };
 
-  const centerImage = (doc, image, width, height, yPosition) => {
-    const pageWidth = doc.internal.pageSize.width;
-    const x = (pageWidth - width) / 2;
-    doc.addImage(image, "JPEG", x, yPosition, width, height);
-  };
+  // const centerImage = (doc, image, width, height, yPosition) => {
+  //   const pageWidth = doc.internal.pageSize.width;
+  //   const x = (pageWidth - width) / 2;
+  //   doc.addImage(image, "JPEG", x, yPosition, width, height);
+  // };
 
 const generatePDF = (order) => {
   const doc = new jsPDF("p", "mm", "a4"); // formato A4 vertical
