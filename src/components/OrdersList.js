@@ -363,7 +363,9 @@ const generatePDF = (order) => {
 
     // --- Filas de productos ---
     order.items.forEach((item) => {
-      const subtotal = (item.price * item.quantity).toFixed(2);
+      const price = Number(item.price) || 0;
+const subtotal = (price * item.quantity).toFixed(2);
+
 
       // Salto de página si se excede el límite
       if (y > 270) {
@@ -385,7 +387,7 @@ const generatePDF = (order) => {
 
       doc.text(String(item.quantity), margin, y);
       doc.text(productName, margin + 20, y);
-      doc.text(`$${item.price.toFixed(2)}`, 135, y);
+      doc.text(`$${price.toFixed(2)}`, 135, y);
       doc.text(`$${subtotal}`, 170, y);
 
       y += 7;
