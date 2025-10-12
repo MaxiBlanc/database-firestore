@@ -316,89 +316,97 @@ alert("Cambio realizado con éxito.");
   // };
 
 const generatePDF = (order) => {
-  const doc = new jsPDF("p", "mm", "a4"); // formato A4 vertical
-  const margin = 10;
-  let y = 20;
+  try {
+    const doc = new jsPDF("p", "mm", "a4"); // A4 vertical
+    const margin = 10;
+    let y = 25;
 
-  // --- Encabezado con logo y fecha ---
-  const logoWidth = 25;
-  const logoHeight = 20;
-  doc.addImage(imagedg, "JPEG", margin, y - 10, logoWidth, logoHeight);
-
-  doc.setFontSize(10);
-  doc.text(
-    `Fecha: ${format(adjustDateForTimezone(order.date), "dd/MM/yyyy")}`,
-    150,
-    y
-  );
-
-  // --- Datos del cliente y número de pedido ---
-  y += 15;
-  doc.setFontSize(12);
-  doc.text(`Cliente: ${order.client}`, margin, y);
-  doc.text(`Pedido Nº: ${order.number || order.id}`, 150, y);
-
-  // --- Línea separadora ---
-  y += 5;
-  doc.setLineWidth(0.3);
-  doc.line(margin, y, 200, y);
-
-  // --- Encabezado de tabla ---
-  y += 8;
-  doc.setFontSize(11);
-  doc.text("Cant.", margin, y);
-  doc.text("Producto", margin + 20, y);
-  doc.text("P. Unit.", 135, y);
-  doc.text("Subtotal", 170, y);
-
-  y += 2;
-  doc.line(margin, y, 200, y);
-
-  // --- Contenido de productos ---
-  doc.setFontSize(10);
-  y += 8;
-  order.items.forEach((item, index) => {
-    const subtotal = (item.price * item.quantity).toFixed(2);
-
-    // Si nos pasamos del límite de página, agregamos una nueva
-    if (y > 270) {
-      doc.addPage();
-      y = 20;
-
-      doc.setFontSize(11);
-      doc.text("Cant.", margin, y);
-      doc.text("Producto", margin + 20, y);
-      doc.text("P. Unit.", 135, y);
-      doc.text("Subtotal", 170, y);
-      y += 2;
-      doc.line(margin, y, 200, y);
-      y += 8;
-      doc.setFontSize(10);
+    // --- Logo y fecha ---
+    const logoWidth = 25;
+    const logoHeight = 20;
+    try {
+      doc.addImage(imagedg, "JPEG", margin, y - 15, logoWidth, logoHeight);
+    } catch (e) {
+      console.warn("No se pudo cargar el logo:", e);
     }
 
-    // Producto (puede ser largo, así que lo recortamos si excede)
-    const productName =
-      item.name.length > 30 ? item.name.substring(0, 30) + "..." : item.name;
+    doc.setFontSize(10);
+    doc.text(
+      `Fecha: ${format(adjustDateForTimezone(order.date), "dd/MM/yyyy")}`,
+      160,
+      15
+    );
 
-    doc.text(String(item.quantity), margin, y);
-    doc.text(productName, margin + 20, y);
-    doc.text(`$${item.price.toFixed(2)}`, 135, y, { align: "left" });
-    doc.text(`$${subtotal}`, 170, y, { align: "left" });
+    // --- Cliente y número de pedido ---
+    y += 10;
+    doc.setFontSize(12);
+    doc.text(`Cliente: ${order.client}`, margin, y);
+    doc.text(`Pedido Nº: ${order.number || order.id}`, 160, y);
 
-    y += 7;
-  });
+    // --- Separador ---
+    y += 5;
+    doc.setLineWidth(0.3);
+    doc.line(margin, y, 200, y);
 
-  // --- Línea final y total ---
-  y += 3;
-  doc.line(margin, y, 200, y);
-  y += 8;
-  doc.setFontSize(12);
-  doc.text(`TOTAL: $${order.total.toFixed(2)}`, 150, y);
+    // --- Encabezado de tabla ---
+    y += 8;
+    doc.setFontSize(11);
+    doc.text("Cant.", margin, y);
+    doc.text("Producto", margin + 20, y);
+    doc.text("P. Unit.", 135, y);
+    doc.text("Subtotal", 170, y);
 
-  // --- Guardar PDF ---
-  const safeClientName = order.client.replace(/[^\w\s]/gi, "_");
-  doc.save(`pedido_${safeClientName}_${order.date}.pdf`);
+    y += 2;
+    doc.line(margin, y, 200, y);
+    y += 8;
+    doc.setFontSize(10);
+
+    // --- Filas de productos ---
+    order.items.forEach((item) => {
+      const subtotal = (item.price * item.quantity).toFixed(2);
+
+      // Salto de página si se excede el límite
+      if (y > 270) {
+        doc.addPage();
+        y = 20;
+        doc.setFontSize(11);
+        doc.text("Cant.", margin, y);
+        doc.text("Producto", margin + 20, y);
+        doc.text("P. Unit.", 135, y);
+        doc.text("Subtotal", 170, y);
+        y += 2;
+        doc.line(margin, y, 200, y);
+        y += 8;
+        doc.setFontSize(10);
+      }
+
+      const productName =
+        item.name.length > 35 ? item.name.substring(0, 35) + "..." : item.name;
+
+      doc.text(String(item.quantity), margin, y);
+      doc.text(productName, margin + 20, y);
+      doc.text(`$${item.price.toFixed(2)}`, 135, y);
+      doc.text(`$${subtotal}`, 170, y);
+
+      y += 7;
+    });
+
+    // --- Línea final y total ---
+    y += 3;
+    doc.line(margin, y, 200, y);
+    y += 8;
+    doc.setFontSize(12);
+    doc.text(`TOTAL: $${order.total.toFixed(2)}`, 150, y);
+
+    // --- Guardar PDF ---
+    const safeClientName = order.client.replace(/[^\w\s]/gi, "_");
+    doc.save(`pedido_${safeClientName}_${order.date}.pdf`);
+  } catch (error) {
+    console.error("Error al generar PDF:", error);
+    alert("No se pudo generar el PDF. Revisa la consola para más detalles.");
+  }
 };
+
 
 
   return (
