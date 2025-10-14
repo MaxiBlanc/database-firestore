@@ -11,6 +11,7 @@ import { useCart } from "../context/CartContext"; // asegurate de importar el co
 import { toast } from "react-toastify";
 
 
+
 const OrdersList = () => {
   const adminEmail = "admin@demo-distribuidora.com";
 
@@ -36,6 +37,11 @@ const currentOrders = filteredOrders.slice(indexOfFirstOrder, indexOfLastOrder);
 
 // Número total de páginas
 const totalPages = Math.ceil(filteredOrders.length / ordersPerPage);
+
+// --- Estados nuevos --- para retardar botones al ser clickeados
+const [deletingOrderIds, setDeletingOrderIds] = useState([]);
+const [editingOrderIds, setEditingOrderIds] = useState([]);
+
 
 const goToPage = (pageNumber) => {
   if (pageNumber >= 1 && pageNumber <= totalPages) {
@@ -70,40 +76,79 @@ const goToPage = (pageNumber) => {
     return () => unsubscribe();
   }, []);
 
-const handleEditOrder = async (order) => {
+  const handleEditOrder = async (order) => {
+  // Evitar doble clic
+  if (editingOrderIds.includes(order.id)) return;
+
+  setEditingOrderIds((prev) => [...prev, order.id]);
+
   try {
-    if (!order || !order.items || order.items.length === 0) {
+    if (!order || !order.items?.length) {
       toast.error("El pedido no tiene productos.");
       return;
     }
 
-    // 1) Vaciar carrito
     clearCart();
 
-    // 2) Reconstruir el nuevo carrito con todos los items del pedido
     const newCart = order.items.map((item) => ({
       id: item.id,
       name: item.name,
-      img: item.img || item.imgUrl || "", // según cómo lo tengas
+      img: item.img || item.imgUrl || "",
       price: item.price,
       stock: item.stock ?? 0,
       quantity: item.quantity,
       brand: item.brand || "",
     }));
 
-    // 3) Setear todo el carrito de una sola vez (evita condiciones de carrera)
     setCartItems(newCart);
     localStorage.setItem("cartItems", JSON.stringify(newCart));
 
-    // 4) Eliminar el pedido (igual que tu botón eliminar)
     await handleDeleteOrder(order.id, order.items);
 
     toast.success("Pedido cargado en carrito para edición.");
   } catch (error) {
     console.error("Error al editar pedido:", error);
     toast.error("No se pudo editar el pedido.");
+  } finally {
+    // Liberar botón
+    setEditingOrderIds((prev) => prev.filter((id) => id !== order.id));
   }
 };
+
+// const handleEditOrder = async (order) => {
+//   try {
+//     if (!order || !order.items || order.items.length === 0) {
+//       toast.error("El pedido no tiene productos.");
+//       return;
+//     }
+
+//     // 1) Vaciar carrito
+//     clearCart();
+
+//     // 2) Reconstruir el nuevo carrito con todos los items del pedido
+//     const newCart = order.items.map((item) => ({
+//       id: item.id,
+//       name: item.name,
+//       img: item.img || item.imgUrl || "", // según cómo lo tengas
+//       price: item.price,
+//       stock: item.stock ?? 0,
+//       quantity: item.quantity,
+//       brand: item.brand || "",
+//     }));
+
+//     // 3) Setear todo el carrito de una sola vez (evita condiciones de carrera)
+//     setCartItems(newCart);
+//     localStorage.setItem("cartItems", JSON.stringify(newCart));
+
+//     // 4) Eliminar el pedido (igual que tu botón eliminar)
+//     await handleDeleteOrder(order.id, order.items);
+
+//     toast.success("Pedido cargado en carrito para edición.");
+//   } catch (error) {
+//     console.error("Error al editar pedido:", error);
+//     toast.error("No se pudo editar el pedido.");
+//   }
+// };
 
 // Traer pedidos dependiendo del usuario (corregido con useCallback)
 const fetchOrders = useCallback(async () => {
@@ -264,33 +309,67 @@ const total = filtered.reduce((sum, order) => {
   };
 
   const handleDeleteOrder = async (orderId, items) => {
+  // Evitar doble clic
+  if (deletingOrderIds.includes(orderId)) return;
 
-    try {
-      for (const item of items) {
-        const productRef = doc(db, "Products", item.id);
-        const productSnap = await getDoc(productRef);
+  setDeletingOrderIds((prev) => [...prev, orderId]);
 
-        if (productSnap.exists()) {
-          const productData = productSnap.data();
-          const updatedStock = productData.stock + item.quantity;
-          await updateProduct(item.id, { stock: updatedStock });
-        } else {
-          console.error(`Producto con ID ${item.id} no encontrado.`);
-        }
+  try {
+    for (const item of items) {
+      const productRef = doc(db, "Products", item.id);
+      const productSnap = await getDoc(productRef);
+
+      if (productSnap.exists()) {
+        const productData = productSnap.data();
+        const updatedStock = productData.stock + item.quantity;
+        await updateProduct(item.id, { stock: updatedStock });
       }
-
-      const orderRef = doc(db, "Orders", orderId);
-      await deleteDoc(orderRef);
-
-      setOrders(orders.filter(order => order.id !== orderId));
-      setFilteredOrders(filteredOrders.filter(order => order.id !== orderId));
-
-      alert("Pedido eliminado y stock actualizado correctamente.");
-    } catch (error) {
-      console.error("Error al eliminar el pedido:", error);
-      alert("Hubo un error al eliminar el pedido.");
     }
-  };
+
+    const orderRef = doc(db, "Orders", orderId);
+    await deleteDoc(orderRef);
+
+    setOrders((prev) => prev.filter((order) => order.id !== orderId));
+    setFilteredOrders((prev) => prev.filter((order) => order.id !== orderId));
+
+    toast.success("Pedido eliminado y stock actualizado correctamente.");
+  } catch (error) {
+    console.error("Error al eliminar el pedido:", error);
+    toast.error("Hubo un error al eliminar el pedido.");
+  } finally {
+    // Liberar botón
+    setDeletingOrderIds((prev) => prev.filter((id) => id !== orderId));
+  }
+};
+
+  // const handleDeleteOrder = async (orderId, items) => {
+
+  //   try {
+  //     for (const item of items) {
+  //       const productRef = doc(db, "Products", item.id);
+  //       const productSnap = await getDoc(productRef);
+
+  //       if (productSnap.exists()) {
+  //         const productData = productSnap.data();
+  //         const updatedStock = productData.stock + item.quantity;
+  //         await updateProduct(item.id, { stock: updatedStock });
+  //       } else {
+  //         console.error(`Producto con ID ${item.id} no encontrado.`);
+  //       }
+  //     }
+
+  //     const orderRef = doc(db, "Orders", orderId);
+  //     await deleteDoc(orderRef);
+
+  //     setOrders(orders.filter(order => order.id !== orderId));
+  //     setFilteredOrders(filteredOrders.filter(order => order.id !== orderId));
+
+  //     alert("Pedido eliminado y stock actualizado correctamente.");
+  //   } catch (error) {
+  //     console.error("Error al eliminar el pedido:", error);
+  //     alert("Hubo un error al eliminar el pedido.");
+  //   }
+  // };
 
   const updateOrderStatusHandler = async (orderId, field, value) => {
     await updateOrderStatus(orderId, { [field]: value });
@@ -593,14 +672,32 @@ const subtotal = (price * item.quantity).toFixed(2);
               </button>
             </div>
 
-            <div className="d-flex justify-content-center mb-3">
+<div className="d-flex justify-content-center mb-3">
+  <button
+    className="btn btn-danger btn-sm mx-2"
+    disabled={deletingOrderIds.includes(order.id)}
+    onClick={() => handleDeleteOrder(order.id, order.items)}
+  >
+    {deletingOrderIds.includes(order.id) ? "Eliminando..." : "Eliminar Pedido"}
+  </button>
+
+  <button
+    className="btn btn-warning btn-sm mx-2"
+    disabled={editingOrderIds.includes(order.id)}
+    onClick={() => handleEditOrder(order)}
+  >
+    {editingOrderIds.includes(order.id) ? "Cargando..." : "Editar"}
+  </button>
+</div>
+
+            {/* <div className="d-flex justify-content-center mb-3">
               <button className="btn btn-danger btn-sm" onClick={() => handleDeleteOrder(order.id, order.items)}>
                 Eliminar Pedido
               </button>
               <button className="btn btn-warning btn-sm" onClick={() => handleEditOrder(order)}>
                 Editar
               </button>
-            </div>
+            </div> */}
           </div>
         </div>
       </div>
