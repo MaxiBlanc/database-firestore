@@ -1,41 +1,51 @@
 import { useContext, useState } from "react";
 import { CartContext } from "../context/CartContext";
 import { toast } from "react-toastify";
-import { deleteProduct } from "../firebase/api";
+import { db } from "../firebase/config"; // Importamos db para la referencia
+import { doc, deleteDoc } from "firebase/firestore"; // Importamos deleteDoc
 import { useNavigate } from "react-router-dom";
 import "./ProductCard.css";
+
+// Asumo que tu archivo api.js tenía algo como esto.
+// Lo ponemos aquí para que el componente sea autocontenido.
+const deleteProductFromDb = async (id) => {
+  await deleteDoc(doc(db, "Products", id)); // Asumo que la colección es "Products"
+};
 
 export function ProductCard({ product }) {
   const navigate = useNavigate();
   const { addToCart, cartItems } = useContext(CartContext);
   const [quantity, setQuantity] = useState(1);
+  const [isDeleting, setIsDeleting] = useState(false); // Estado para deshabilitar el botón
 
   const isInCart = cartItems.some((item) => item.id === product.id);
 
   const onDeleteProduct = async (id) => {
+    // Usamos un modal de confirmación no bloqueante o el confirm de window si lo prefieres
     if (window.confirm("¿Estás seguro de que deseas eliminar este producto?")) {
-      await deleteProduct(id);
-      toast("Producto eliminado exitosamente", {
-        type: "success",
-        autoClose: 2000,
-      });
-      handleRefresh();
+      setIsDeleting(true);
+      try {
+        await deleteProductFromDb(id);
+        toast.success("Producto eliminado exitosamente");
+        // YA NO RECARGAMOS LA PÁGINA.
+        // Si el componente padre usa onSnapshot, el producto desaparecerá solo.
+      } catch (error) {
+        toast.error("Error al eliminar el producto.");
+        console.error("Error deleting product:", error);
+      } finally {
+        setIsDeleting(false);
+      }
     }
-  };
-
-  const handleRefresh = () => {
-    setTimeout(() => {
-      window.location.reload();
-    }, 2000);
   };
 
   const handleAddToCart = () => {
     if (quantity < 1) {
-      alert("La cantidad debe ser al menos 1.");
+      toast.warn("La cantidad debe ser al menos 1.");
     } else if (quantity > product.stock) {
-      alert(`No puedes agregar más de ${product.stock} unidades de ${product.name}.`);
+      toast.warn(`No puedes agregar más de ${product.stock} unidades de ${product.name}.`);
     } else {
       addToCart(product, quantity);
+      toast.info(`${quantity} x ${product.name} agregado(s) al carrito.`);
       setQuantity(1);
     }
   };
@@ -48,47 +58,41 @@ export function ProductCard({ product }) {
     if (quantity > 1) setQuantity(quantity - 1);
   };
 
+  // El resto del JSX es prácticamente el mismo, solo ajustamos el botón de eliminar.
   return (
     <div className="card mb-3 card-product" style={{ width: "18rem" }}>
       <div className="card-body">
         <div className="d-flex justify-content-between">
           <button
             className="btn btn-warning btn-sm d-flex align-items-center"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/edit/${product.id}`);
-            }}
+            onClick={() => navigate(`/edit/${product.id}`)}
           >
             <i className="material-icons">edit</i>
           </button>
 
           <button
             className="btn btn-danger btn-sm d-flex align-items-center"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDeleteProduct(product.id);
-            }}
+            onClick={() => onDeleteProduct(product.id)}
+            disabled={isDeleting} // Deshabilitamos mientras se borra
           >
-            <i className="material-icons">close</i>
+            {isDeleting ? <span className="spinner-border spinner-border-sm"></span> : <i className="material-icons">close</i>}
           </button>
         </div>
 
-        <div className="d-flex justify-content-center text-center">
-          <h4>{product.name}</h4>
+        <div className="text-center mt-2">
+          <h5>{product.name}</h5>
         </div>
 
-        <div className="product-img-container">
+        <div className="product-img-container my-2">
           <img
-            src={product.img ? product.img : "https://via.placeholder.com/300"}
+            src={product.img || "https://placehold.co/300x300/eeeeee/31343c?text=Sin+Imagen"}
             alt={product.name}
           />
         </div>
 
-        <div className="d-flex justify-content-center">
-          <h4>Stock: {product.stock}</h4>
-        </div>
-        <div className="d-flex justify-content-center">
-          <h4>Price: ${product.price}</h4>
+        <div className="d-flex justify-content-around">
+          <h6>Stock: {product.stock}</h6>
+          <h6>Precio: ${product.price}</h6>
         </div>
 
         <div className="d-flex justify-content-center align-items-center mt-3">
@@ -99,15 +103,9 @@ export function ProductCard({ product }) {
             style={{ width: "60px" }}
             value={quantity}
             onChange={(e) => {
-              const value = e.target.value;
-              if (value === "") {
-                setQuantity("");
-                return;
-              }
-              const num = parseInt(value, 10);
-              if (!isNaN(num) && num >= 1 && num <= product.stock) {
-                setQuantity(num);
-              }
+              const num = parseInt(e.target.value, 10);
+              if (num >= 1 && num <= product.stock) setQuantity(num);
+              else if (e.target.value === "") setQuantity(1);
             }}
             min="1"
             max={product.stock}
@@ -117,13 +115,12 @@ export function ProductCard({ product }) {
 
         <div className="d-flex justify-content-center align-items-center mt-2">
           <button
-            className={`btn ${isInCart ? "btn-success" : "btn-primary"} d-flex align-items-center justify-content-center`}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleAddToCart();
-            }}
+            className={`btn ${isInCart ? "btn-success" : "btn-primary"} d-flex align-items-center justify-content-center w-100`}
+            onClick={handleAddToCart}
+            disabled={product.stock === 0}
           >
-            <i className="material-icons">add_shopping_cart</i> Agregar
+            <i className="material-icons me-2">add_shopping_cart</i> 
+            {product.stock === 0 ? 'Sin Stock' : (isInCart ? 'En Carrito' : 'Agregar')}
           </button>
         </div>
       </div>

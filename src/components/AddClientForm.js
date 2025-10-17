@@ -4,10 +4,13 @@ import { db } from "../firebase/config";
 import {
   collection,
   addDoc,
-  getDocs,
+  // getDocs, // Ya no es necesario
+  onSnapshot, // Importamos el listener en tiempo real
   deleteDoc,
   doc,
   updateDoc,
+  query,      // Para crear consultas
+  orderBy     // Para ordenar los resultados
 } from "firebase/firestore";
 
 const AddClientForm = () => {
@@ -15,43 +18,53 @@ const AddClientForm = () => {
   const [clients, setClients] = useState([]);
   const [editingClientId, setEditingClientId] = useState(null);
 
-  const fetchClients = async () => {
-    const snapshot = await getDocs(collection(db, "Clients"));
-    const clientsList = snapshot.docs.map((doc) => ({
-      id: doc.id,
-      ...doc.data(),
-    }));
-    setClients(clientsList);
-  };
-
+  // useEffect ahora escucha los cambios en la colección "Clients" en tiempo real.
   useEffect(() => {
-    fetchClients();
-  }, []);
+    // Creamos una consulta para obtener los clientes ordenados por su nombre.
+    const q = query(collection(db, "Clients"), orderBy("name", "asc"));
+
+    // onSnapshot se suscribe a la consulta.
+    // Se ejecuta una vez para cargar los datos iniciales y luego
+    // cada vez que un cliente es agregado, modificado o eliminado.
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const clientsList = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      setClients(clientsList);
+    });
+
+    // Se retorna la función de limpieza para cerrar la conexión
+    // cuando el componente se desmonte. ¡Esto es crucial!
+    return () => unsubscribe();
+  }, []); // El array vacío asegura que la suscripción se haga solo una vez.
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!clientName) {
+    if (!clientName.trim()) {
       toast.error("Por favor, ingresa un nombre de cliente.");
       return;
     }
 
     try {
       if (editingClientId) {
+        // Actualizar cliente existente
         const docRef = doc(db, "Clients", editingClientId);
         await updateDoc(docRef, { name: clientName });
         toast.success("Cliente actualizado correctamente.");
         setEditingClientId(null);
       } else {
+        // Agregar nuevo cliente
         await addDoc(collection(db, "Clients"), {
           name: clientName,
-          createdAt: new Date(),
+          createdAt: new Date(), // Es buena práctica guardar la fecha de creación
         });
         toast.success("Cliente agregado con éxito.");
       }
 
       setClientName('');
-      fetchClients();
+      // ¡Ya no necesitamos llamar a fetchClients()! La UI se actualiza sola.
     } catch (error) {
       console.error("Error al guardar cliente:", error);
       toast.error("Error al guardar cliente.");
@@ -64,12 +77,15 @@ const AddClientForm = () => {
   };
 
   const handleDelete = async (id) => {
+    // Puedes mantener window.confirm si funciona bien para ti.
     if (window.confirm("¿Estás seguro de eliminar este cliente?")) {
       await deleteDoc(doc(db, "Clients", id));
-      fetchClients();
+      toast.success("Cliente eliminado.");
+      // ¡Tampoco necesitamos llamar a fetchClients() aquí!
     }
   };
 
+  // El JSX no necesita ningún cambio.
   return (
     <div className="container mt-4">
       <div className="col-md-4 offset-md-4">

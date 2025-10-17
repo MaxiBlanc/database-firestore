@@ -1,27 +1,38 @@
 import React, { useState, useEffect } from "react";
 import { toast } from "react-toastify";
-import { saveProduct, getProduct, updateProduct } from "../firebase/api";
 import { useParams, useNavigate } from "react-router-dom";
-import { getDocs, collection } from "firebase/firestore";
 import { db } from "../firebase/config";
+import {
+  collection,
+  doc,
+  addDoc,
+  updateDoc,
+  onSnapshot, // Para tiempo real
+  query,
+  orderBy,
+  serverTimestamp, // Para la fecha de creación/actualización
+} from "firebase/firestore";
 
 const initialState = {
   name: "",
   stock: 0,
   img: "",
   price: 0,
-  brand: ""
+  brand: "",
 };
 
 export const ProductForm = () => {
-  const [Product, setProduct] = useState(initialState);
+  const [product, setProduct] = useState(initialState);
   const [uploading, setUploading] = useState(false);
   const [brands, setBrands] = useState([]);
   const params = useParams();
   const navigate = useNavigate();
 
-  const handleInputChange = ({ target: { name, value } }) =>
-    setProduct({ ...Product, [name]: value });
+  const handleInputChange = ({ target: { name, value } }) => {
+    // Convertimos a número si el campo es stock o price
+    const parsedValue = (name === "stock" || name === "price") ? Number(value) : value;
+    setProduct({ ...product, [name]: parsedValue });
+  }
 
   const handleImageUpload = async (e) => {
     const file = e.target.files[0];
@@ -33,13 +44,10 @@ export const ProductForm = () => {
     formData.append("upload_preset", "database");
 
     try {
-      const res = await fetch(
-        "https://api.cloudinary.com/v1_1/da1vmx0yr/image/upload",
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
+      const res = await fetch("https://api.cloudinary.com/v1_1/da1vmx0yr/image/upload", {
+        method: "POST",
+        body: formData,
+      });
       const data = await res.json();
       setProduct((prev) => ({ ...prev, img: data.secure_url }));
       toast.success("Imagen subida correctamente");
@@ -53,156 +61,106 @@ export const ProductForm = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    if (!Product.img) {
-      setProduct((prevState) => ({
-        ...prevState,
-        img:
-          "https://hipernova.mx/wp-content/uploads/2023/02/COMO-VENDER-UN-PRODUCTO-HIPERNOVA1.png",
-      }));
+    
+    // Validaciones básicas
+    if (!product.name || !product.brand || product.price <= 0 || product.stock < 0) {
+        toast.error("Por favor, completa todos los campos correctamente.");
+        return;
     }
 
     try {
-      const productData = { ...Product };
+      const productData = {
+        ...product,
+        // Usar serverTimestamp es una buena práctica para tener fechas consistentes
+        lastUpdated: serverTimestamp(),
+      };
 
       if (!params.id) {
-        await saveProduct(productData);
+        await addDoc(collection(db, "Products"), {
+            ...productData,
+            createdAt: serverTimestamp()
+        });
         toast.success("Nuevo producto agregado");
       } else {
-        await updateProduct(params.id, productData);
+        await updateDoc(doc(db, "Products", params.id), productData);
         toast.success("Producto actualizado");
       }
-
-      setProduct(initialState);
-      navigate("/");
+      navigate("/"); // Volver a la lista de productos
     } catch (error) {
       console.error("Error al guardar el producto:", error);
       toast.error("Error al guardar el producto");
     }
   };
 
-  const getProductById = async (id) => {
-    try {
-      const doc = await getProduct(id);
-      setProduct({ ...doc.data() });
-    } catch (error) {
-      console.error(error);
-    }
-  };
+  // --- EFECTOS OPTIMIZADOS CON ONSNAPSHOT ---
 
-  const fetchBrands = async () => {
-    try {
-      const querySnapshot = await getDocs(collection(db, "brands"));
-      const brandList = querySnapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      }));
-      setBrands(brandList);
-    } catch (error) {
-      console.error("Error al obtener las marcas:", error);
-      toast.error("No se pudieron cargar las marcas");
-    }
-  };
-
+  // 1. Efecto para obtener las marcas en tiempo real
   useEffect(() => {
-    if (params.id) getProductById(params.id);
-    fetchBrands();
-  }, [params.id]);
+    const q = query(collection(db, "brands"), orderBy("name", "asc"));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const brandList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setBrands(brandList);
+    }, (error) => {
+        console.error("Error al obtener las marcas:", error);
+        toast.error("No se pudieron cargar las marcas");
+    });
+    
+    return () => unsubscribe(); // Limpieza del listener
+  }, []);
+
+  // 2. Efecto para obtener el producto a editar en tiempo real
+  useEffect(() => {
+    if (params.id) {
+      const docRef = doc(db, "Products", params.id);
+      const unsubscribe = onSnapshot(docRef, (doc) => {
+        if (doc.exists()) {
+          setProduct({ ...doc.data() });
+        } else {
+          toast.error("El producto que intentas editar no existe.");
+          navigate("/");
+        }
+      });
+      return () => unsubscribe(); // Limpieza del listener
+    } else {
+        setProduct(initialState); // Resetea el form si no hay ID
+    }
+  }, [params.id, navigate]);
 
   return (
     <div className="col-md-4 offset-md-4">
       <form onSubmit={handleSubmit} className="card card-body bg-secondary">
-        <label htmlFor="name">Nombre del Producto:</label>
-        <div className="input-group">
-          <div className="input-group-text bg-dark">
-            <i className="material-icons">create</i>
-          </div>
-          <input
-            type="text"
-            value={Product.name}
-            name="name"
-            placeholder="Nombre del Producto"
-            className="form-control mb-3"
-            onChange={handleInputChange}
-          />
-        </div>
+        <h4 className="text-center">{params.id ? "Editar Producto" : "Nuevo Producto"}</h4>
+        
+        <label htmlFor="name">Nombre:</label>
+        <input type="text" value={product.name} name="name" placeholder="Nombre del Producto"
+          className="form-control mb-3" onChange={handleInputChange} />
+        
+        <label htmlFor="stock">Stock:</label>
+        <input type="number" value={product.stock} name="stock" placeholder="Stock"
+          className="form-control mb-3" onChange={handleInputChange} />
+        
+        <label htmlFor="price">Precio:</label>
+        <input type="number" step="0.01" value={product.price} name="price" placeholder="Precio"
+          className="form-control mb-3" onChange={handleInputChange} />
+          
+        <label htmlFor="brand">Marca:</label>
+        <select name="brand" value={product.brand} className="form-select mb-3" onChange={handleInputChange}>
+          <option value="">Selecciona una marca</option>
+          {brands.map((b) => (<option key={b.id} value={b.name}>{b.name}</option>))}
+        </select>
 
-        <label htmlFor="stock">Stock del Producto:</label>
-        <div className="input-group">
-          <div className="input-group-text bg-dark">
-            <i className="material-icons">create</i>
-          </div>
-          <input
-            type="number"
-            value={Product.stock}
-            name="stock"
-            placeholder="Stock del Producto"
-            className="form-control mb-3"
-            onChange={handleInputChange}
-          />
-        </div>
-
-        <label htmlFor="imageUpload">Subir imagen desde tu computadora:</label>
-        <input
-          type="file"
-          id="imageUpload"
-          accept="image/*"
-          className="form-control mb-3"
-          onChange={handleImageUpload}
-          disabled={uploading}
-        />
-        {uploading && <p>Subiendo imagen...</p>}
-
-        {Product.img && (
+        <label htmlFor="imageUpload">Imagen:</label>
+        <input type="file" id="imageUpload" accept="image/*" className="form-control mb-3"
+          onChange={handleImageUpload} disabled={uploading} />
+          
+        {uploading && <p className="text-center">Subiendo...</p>}
+        {product.img && (
           <div className="mb-3 text-center">
-            <img
-              src={Product.img}
-              alt="Imagen del producto"
-              style={{ maxWidth: "250px", maxHeight: "250px" }}
-            />
+            <img src={product.img} alt="Preview" style={{ maxWidth: "100%", borderRadius: '8px' }} />
           </div>
         )}
 
-        <label htmlFor="price">Precio del Producto:</label>
-        <div className="input-group">
-          <div className="input-group-text bg-dark">
-            <i className="material-icons">attach_money</i>
-          </div>
-          <input
-            type="number"
-            value={Product.price}
-            name="price"
-            placeholder="Precio del Producto"
-            className="form-control mb-3"
-            onChange={handleInputChange}
-          />
-        </div>
-
-        <label htmlFor="brand">Selecciona una marca:</label>
-        <select
-          name="brand"
-          value={Product.brand}
-          className="form-select mb-3"
-          onChange={handleInputChange}
-        >
-          <option value="">Selecciona una marca</option>
-          {brands.map((b) => (
-            <option key={b.id} value={b.name}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-
-        <br />
-        <button
-          className="btn btn-primary btn-block"
-          disabled={
-            !Product.name ||
-            !Product.stock ||
-            !Product.price ||
-            !Product.brand
-          }
-        >
+        <button className="btn btn-primary btn-block" disabled={uploading}>
           {params.id ? "Actualizar" : "Guardar"}
         </button>
       </form>
