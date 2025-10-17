@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react"; // Corregido: Se eliminó 'useCallback'
 import { toast } from "react-toastify";
 import jsPDF from "jspdf";
-import { format, parse, isValid } from "date-fns";
+import { format } from "date-fns"; // Corregido: Se eliminaron 'parse' e 'isValid'
 import { db, auth } from "../firebase/config";
 import {
   collection,
@@ -11,10 +11,9 @@ import {
   onSnapshot,
   doc,
   getDoc,
-  deleteDoc,
   updateDoc,
   writeBatch,
-} from "firebase/firestore";
+} from "firebase/firestore"; // Corregido: Se eliminó 'deleteDoc' que no se usaba
 import { onAuthStateChanged } from "firebase/auth";
 import { useCart } from "../context/CartContext";
 import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg"; // Asegúrate que esta ruta sea correcta

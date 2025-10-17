@@ -7,7 +7,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 const OrderDetailsPage = () => {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
-  const { parentOrderId, orderId } = useParams(); // Asumo que usas 'orderId' para el ID del documento
+  const { orderId } = useParams(); // Corregido: Se eliminó 'parentOrderId' que no se usaba
 
   useEffect(() => {
     // Verificamos que tengamos un ID antes de intentar la suscripción
