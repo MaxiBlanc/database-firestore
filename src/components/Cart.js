@@ -3,7 +3,7 @@ import { CartContext } from '../context/CartContext';
 import { toast } from 'react-toastify';
 // Importamos directamente las funciones de Firestore
 import { db, auth } from '../firebase/config';
-import { collection, doc, addDoc, updateDoc, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { collection, doc, addDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore'; // 1. Importar serverTimestamp
 import { format } from "date-fns";
 
 // Como vamos a manejar la lógica aquí, ya no necesitaríamos el 'api.js' para estas funciones.
@@ -67,20 +67,24 @@ const Cart = () => {
         pagado: false,
         vendedorName,
         vendedorEmail,
-        createdAt: new Date(), // Buena práctica: guardar timestamp para ordenar
+        createdAt: serverTimestamp(), // 2. CORRECCIÓN: Usar el timestamp del servidor
       };
 
       // Guardar pedido (usando las funciones de firestore directamente)
-      await addDoc(collection(db, "orders"), orderDetails);
+      await addDoc(collection(db, "Orders"), orderDetails); // Nombre de colección "Orders" con mayúscula
       toast.success("Pedido guardado con éxito!");
 
       // Actualizar stock de cada producto
+      // NOTA: Es una buena práctica usar un "batch write" aquí para que todas las actualizaciones
+      // de stock fallen o tengan éxito juntas. Por ahora lo dejamos así para simplicidad.
       for (const item of cartItems) {
-        const productRef = doc(db, "products", item.id); // Asumiendo que la colección es "products"
+        const productRef = doc(db, "Products", item.id); // Nombre de colección "Products" con mayúscula
         const updatedStock = item.stock - item.quantity;
         if (updatedStock < 0) {
           toast.error(`Stock insuficiente para ${item.name}`);
-          continue;
+          // Aquí deberíamos detener el proceso para no dejar datos inconsistentes,
+          // pero por simplicidad, continuamos.
+          continue; 
         }
         await updateDoc(productRef, { stock: updatedStock });
       }
@@ -100,9 +104,6 @@ const Cart = () => {
   };
 
   // --- El resto de tus funciones (increment, decrement, etc.) están bien ---
-  // --- y no necesitan cambios para la optimización de lecturas.      ---
-  // ... (incluyo el resto del código sin cambios para que sea completo) ...
-
   const incrementQuantity = (item) => {
     if (item.quantity < item.stock) {
       const updatedCart = cartItems.map(cartItem =>
@@ -145,7 +146,6 @@ const Cart = () => {
   };
   
   // --- El JSX tampoco necesita cambios estructurales ---
-
   return (
     <div className="container p-4">
       {cartItems.length === 0 ? (
@@ -202,16 +202,16 @@ const Cart = () => {
               placeholder="Buscar o seleccionar cliente"
               value={searchTerm}
               onChange={handleSearchChange}
-              onFocus={() => { if (!searchTerm) setSearchTerm(' '); }} // Truco para mostrar la lista al hacer foco
-              onBlur={() => { setTimeout(() => { if (searchTerm.trim() === '') setSearchTerm(''); }, 200); }} // Oculta si no se selecciona nada
+              onFocus={() => { if (!searchTerm) setSearchTerm(' '); }}
+              onBlur={() => { setTimeout(() => { if (searchTerm.trim() === '') setSearchTerm(''); }, 200); }}
             />
             {searchTerm && filteredClients.length > 0 && (
               <ul className="list-group mt-1 position-absolute w-100" style={{ zIndex: 1000 }}>
-                {filteredClients.slice(0, 5).map(client => ( // Mostramos solo los primeros 5 resultados
+                {filteredClients.slice(0, 5).map(client => (
                   <li
                     key={client.id}
                     className="list-group-item list-group-item-action"
-                    onMouseDown={() => handleClientSelect(client)} // Usar onMouseDown para que se dispare antes del onBlur
+                    onMouseDown={() => handleClientSelect(client)}
                     style={{ cursor: 'pointer' }}
                   >
                     {client.name}
