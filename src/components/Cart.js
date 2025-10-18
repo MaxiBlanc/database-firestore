@@ -3,11 +3,8 @@ import { CartContext } from '../context/CartContext';
 import { toast } from 'react-toastify';
 // Importamos directamente las funciones de Firestore
 import { db, auth } from '../firebase/config';
-import { collection, doc, addDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp } from 'firebase/firestore'; // 1. Importar serverTimestamp
+import { collection, doc, addDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, getDoc } from 'firebase/firestore'; // 1. Importar writeBatch y getDoc
 import { format } from "date-fns";
-
-// Como vamos a manejar la lógica aquí, ya no necesitaríamos el 'api.js' para estas funciones.
-// Si 'api.js' tiene más lógica, puedes mantenerlo, pero para los clientes, lo haremos aquí.
 
 const Cart = () => {
   const { cartItems, removeFromCart, clearCart, totalAmount, setCartItems } = useContext(CartContext);
@@ -17,21 +14,16 @@ const Cart = () => {
   const [newOrderNumber, setNewOrderNumber] = useState(null);
   const [saving, setSaving] = useState(false);
   
-  // Optimizamos la carga de clientes con onSnapshot
   useEffect(() => {
-    // 1. Nos suscribimos a la colección de clientes en tiempo real
     const q = query(collection(db, "Clients"), orderBy("name", "asc"));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const clientData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setClients(clientData);
-      console.log("Lista de clientes actualizada en tiempo real.");
     });
 
-    // 2. Generamos el número de pedido
     const orderNumber = format(new Date(), "yyyyMMddHHmmss");
     setNewOrderNumber(orderNumber);
 
-    // 3. Devolvemos la función de limpieza para cerrar la conexión
     return () => unsubscribe();
   }, []);
 
@@ -53,13 +45,34 @@ const Cart = () => {
     }
 
     try {
+      // --- 1. Verificación de Stock (Más robusta) ---
+      // Leemos el stock actual de la base de datos para cada producto en el carrito.
+      const productChecks = await Promise.all(
+        cartItems.map(item => getDoc(doc(db, "Products", item.id)))
+      );
+
+      for (const productDoc of productChecks) {
+        const productData = productDoc.data();
+        const cartItem = cartItems.find(item => item.id === productDoc.id);
+        if (productData.stock < cartItem.quantity) {
+          toast.error(`Stock insuficiente para ${productData.name}. Solo quedan ${productData.stock}.`);
+          setSaving(false);
+          return; // Detenemos la operación por completo
+        }
+      }
+
+      // --- 2. Usar una Escritura por Lote (Batch Write) ---
+      const batch = writeBatch(db);
+      
+      const newOrderRef = doc(collection(db, "Orders")); // Creamos una referencia para el nuevo pedido
+
       const vendedorName = currentUser.displayName || "Desconocido";
       const vendedorEmail = currentUser.email || "Desconocido";
 
       const orderDetails = {
         number: newOrderNumber,
         client: selectedClient.name,
-        clientId: selectedClient.id, // Buena práctica: guardar también el ID
+        clientId: selectedClient.id,
         date: format(new Date(), "yyyy-MM-dd"),
         items: cartItems,
         total: totalAmount(),
@@ -67,43 +80,37 @@ const Cart = () => {
         pagado: false,
         vendedorName,
         vendedorEmail,
-        createdAt: serverTimestamp(), // 2. CORRECCIÓN: Usar el timestamp del servidor
+        createdAt: serverTimestamp(),
       };
 
-      // Guardar pedido (usando las funciones de firestore directamente)
-      await addDoc(collection(db, "Orders"), orderDetails); // Nombre de colección "Orders" con mayúscula
-      toast.success("Pedido guardado con éxito!");
+      // Añadimos la creación del nuevo pedido al lote
+      batch.set(newOrderRef, orderDetails);
 
-      // Actualizar stock de cada producto
-      // NOTA: Es una buena práctica usar un "batch write" aquí para que todas las actualizaciones
-      // de stock fallen o tengan éxito juntas. Por ahora lo dejamos así para simplicidad.
+      // Añadimos la actualización de stock de cada producto al lote
       for (const item of cartItems) {
-        const productRef = doc(db, "Products", item.id); // Nombre de colección "Products" con mayúscula
-        const updatedStock = item.stock - item.quantity;
-        if (updatedStock < 0) {
-          toast.error(`Stock insuficiente para ${item.name}`);
-          // Aquí deberíamos detener el proceso para no dejar datos inconsistentes,
-          // pero por simplicidad, continuamos.
-          continue; 
-        }
-        await updateDoc(productRef, { stock: updatedStock });
+        const productRef = doc(db, "Products", item.id);
+        const currentStock = productChecks.find(p => p.id === item.id).data().stock;
+        const newStock = currentStock - item.quantity;
+        batch.update(productRef, { stock: newStock });
       }
 
+      // 3. Ejecutamos todas las operaciones en una sola transacción
+      await batch.commit();
+
+      toast.success("Pedido guardado con éxito!");
       clearCart();
-      // Generar un nuevo número de pedido para la siguiente venta
       setNewOrderNumber(format(new Date(), "yyyyMMddHHmmss"));
       setSelectedClient(null);
       setSearchTerm('');
 
     } catch (error) {
       console.error("Error al guardar pedido:", error);
-      toast.error("Ocurrió un error al guardar el pedido");
+      toast.error("Ocurrió un error al guardar el pedido.");
     } finally {
-      setTimeout(() => setSaving(false), 1000);
+      setSaving(false); // Liberamos el botón tanto en éxito como en error
     }
   };
 
-  // --- El resto de tus funciones (increment, decrement, etc.) están bien ---
   const incrementQuantity = (item) => {
     if (item.quantity < item.stock) {
       const updatedCart = cartItems.map(cartItem =>
@@ -145,7 +152,6 @@ const Cart = () => {
     setSearchTerm(client.name);
   };
   
-  // --- El JSX tampoco necesita cambios estructurales ---
   return (
     <div className="container p-4">
       {cartItems.length === 0 ? (

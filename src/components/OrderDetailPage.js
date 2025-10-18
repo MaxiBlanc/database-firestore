@@ -1,54 +1,44 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-// Importamos directamente las funciones de Firestore
 import { db } from "../firebase/config";
 import { doc, onSnapshot } from "firebase/firestore";
+import { format } from "date-fns"; // Importar format para la fecha
 
 const OrderDetailsPage = () => {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
-  const { orderId } = useParams(); // Corregido: Se eliminó 'parentOrderId' que no se usaba
+  const { orderId } = useParams();
 
   useEffect(() => {
-    // Verificamos que tengamos un ID antes de intentar la suscripción
     if (!orderId) {
-        setLoading(false);
-        console.error("No se proporcionó un ID de pedido.");
-        return;
+      setLoading(false);
+      console.error("No se proporcionó un ID de pedido.");
+      return;
     }
     
-    // Creamos una referencia directa al documento del pedido.
-    // Asumo que tu colección de pedidos se llama 'orders'. 
-    // Si es una subcolección, la ruta sería 'parentCollection/${parentOrderId}/orders/${orderId}'
-    const docRef = doc(db, "orders", orderId);
+    // Corregido: El nombre de la colección es "Orders" (con 'O' mayúscula)
+    const docRef = doc(db, "Orders", orderId);
 
-    // Nos suscribimos al documento en tiempo real.
     const unsubscribe = onSnapshot(docRef, (doc) => {
       if (doc.exists()) {
-        // Si el documento existe, actualizamos el estado con sus datos.
         setOrder({ id: doc.id, ...doc.data() });
       } else {
-        // Si el documento no se encuentra.
         console.error("No se encontró el pedido con el ID:", orderId);
         setOrder(null);
       }
-      setLoading(false); // Dejamos de cargar una vez que tenemos respuesta
+      setLoading(false);
     }, (error) => {
-        // Manejo de errores de la suscripción
-        console.error("Error al obtener los detalles del pedido:", error);
-        setLoading(false);
+      console.error("Error al obtener los detalles del pedido:", error);
+      setLoading(false);
     });
 
-    // Devolvemos la función de limpieza para cerrar la conexión al salir de la página.
     return () => unsubscribe();
-
-  }, [orderId]); // El efecto depende solo del 'orderId'
+  }, [orderId]);
 
   if (loading) {
     return <div className="text-center mt-5"><h4>Cargando...</h4></div>;
   }
 
-  // El JSX no necesita ningún cambio, es perfecto.
   return (
     <div className="container p-4">
       {order ? (
@@ -70,10 +60,11 @@ const OrderDetailsPage = () => {
             <strong>Cliente:</strong> {order.client}
           </p>
           <p>
-            <strong>Fecha:</strong> {order.date}
+            {/* Usamos format para mostrar la fecha de forma legible */}
+            <strong>Fecha:</strong> {order.date ? format(new Date(order.date + 'T00:00:00'), "dd/MM/yyyy") : 'N/A'}
           </p>
           <p>
-            <strong>Total:</strong> ${order.total}
+            <strong>Total:</strong> ${order.total.toFixed(2)}
           </p>
           <p>
             <strong>Vendedor:</strong> {order.vendedorName}
@@ -83,7 +74,7 @@ const OrderDetailsPage = () => {
           <ul style={{ paddingLeft: "1.5rem" }}>
             {order.items.map((item, index) => (
               <li key={index} style={{ marginBottom: "0.5rem" }}>
-                {item.name} - Cantidad: {item.quantity} - Precio: ${item.price}
+                {item.quantity} x {item.name} - ${item.price.toFixed(2)} c/u
               </li>
             ))}
           </ul>
@@ -91,8 +82,8 @@ const OrderDetailsPage = () => {
           <div style={{ marginTop: "1rem" }}>
             <p>
               <strong>Estado de pago:</strong>{" "}
-              <span style={{ color: order.pagado ? "#28a745" : "#dc3545", fontWeight: 'bold' }}>
-                {order.pagado ? "Pagado" : "Pendiente"}
+              <span style={{ color: order.pagado === true ? "#28a745" : (order.pagado === 'half' ? '#0dcaf0' : '#dc3545'), fontWeight: 'bold' }}>
+                {order.pagado === true ? "Pagado" : (order.pagado === 'half' ? '50% Pagado' : "Pendiente")}
               </span>
             </p>
             <p>
@@ -104,7 +95,7 @@ const OrderDetailsPage = () => {
           </div>
         </div>
       ) : (
-        <p className="text-center mt-5">Pedido no encontrado.</p>
+        <p className="text-center mt-5">Pedido no encontrado o no tienes permiso para verlo.</p>
       )}
     </div>
   );
