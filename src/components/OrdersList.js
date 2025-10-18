@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react"; // Corregido: Se eliminó 'useCallback'
+import { useState, useEffect } from "react";
 import { toast } from "react-toastify";
 import jsPDF from "jspdf";
-import { format } from "date-fns"; // Corregido: Se eliminaron 'parse' e 'isValid'
+import { format } from "date-fns";
 import { db, auth } from "../firebase/config";
 import {
   collection,
@@ -13,7 +13,7 @@ import {
   getDoc,
   updateDoc,
   writeBatch,
-} from "firebase/firestore"; // Corregido: Se eliminó 'deleteDoc' que no se usaba
+} from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { useCart } from "../context/CartContext";
 import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg"; // Asegúrate que esta ruta sea correcta
@@ -44,7 +44,6 @@ const OrdersList = () => {
 
   // --- EFECTO PRINCIPAL PARA OBTENER DATOS ---
   useEffect(() => {
-    // Primero, observamos el estado de autenticación para saber quién está consultando
     const authUnsubscribe = onAuthStateChanged(auth, (user) => {
       setUserEmail(user ? user.email : null);
     });
@@ -53,7 +52,6 @@ const OrdersList = () => {
   }, []);
 
   useEffect(() => {
-    // Si no sabemos quién es el usuario, no hacemos la consulta.
     if (!userEmail) {
       setOrders([]);
       setLoading(false);
@@ -62,25 +60,21 @@ const OrdersList = () => {
 
     setLoading(true);
     
-    // 1. Empezamos con la referencia a la colección de pedidos.
-    let q = query(collection(db, "Orders"), orderBy("createdAt", "desc"));
+    // AQUÍ ESTÁ LA CORRECCIÓN: Ordenamos por 'date' que todos los pedidos tienen.
+    // También agregamos un segundo ordenamiento por 'number' para consistencia.
+    let q = query(collection(db, "Orders"), orderBy("date", "desc"), orderBy("number", "desc"));
 
-    // 2. Construimos la consulta dinámicamente basándonos en los filtros.
-    // ESTO ES LO MÁS IMPORTANTE: El servidor de Firestore hace el trabajo.
-
-    // Filtro por Vendedor (si no es el admin, se filtra por su propio email)
+    // Filtro por Vendedor
     if (userEmail !== adminEmail) {
       q = query(q, where("vendedorEmail", "==", userEmail));
     } else if (vendedorFiltro) {
       q = query(q, where("vendedorName", "==", vendedorFiltro));
     }
     
-    // Filtro por Cliente (si hay uno seleccionado)
     if (selectedClient) {
       q = query(q, where("client", "==", selectedClient));
     }
     
-    // Filtros de estado de Pago y Entrega
     if (paymentFilter !== 'all') {
         const isPaid = paymentFilter === 'paid' ? true : (paymentFilter === 'half' ? 'half' : false);
         q = query(q, where('pagado', '==', isPaid));
@@ -90,7 +84,6 @@ const OrdersList = () => {
         q = query(q, where('entregado', '==', isDelivered));
     }
     
-    // Filtros de fecha (requiere que el campo 'date' esté en formato YYYY-MM-DD)
     if (startDate) {
         q = query(q, where('date', '>=', startDate));
     }
@@ -98,12 +91,10 @@ const OrdersList = () => {
         q = query(q, where('date', '<=', endDate));
     }
 
-    // 3. Nos suscribimos a la consulta en tiempo real.
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const ordersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setOrders(ordersData);
 
-      // Calculamos el total recaudado de los pedidos recibidos
       const total = ordersData.reduce((sum, order) => {
         if (order.pagado === true) return sum + order.total;
         if (order.pagado === "half") return sum + order.total / 2;
@@ -111,7 +102,6 @@ const OrdersList = () => {
       }, 0);
       setTotalRecaudado(total);
 
-      // Si es admin, populamos la lista de vendedores para el filtro
       if (userEmail === adminEmail) {
         const uniqueVendedores = [...new Set(ordersData.map(o => o.vendedorName).filter(Boolean))];
         setVendedores(uniqueVendedores);
@@ -124,8 +114,6 @@ const OrdersList = () => {
       setLoading(false);
     });
     
-    // IMPORTANTE: Al final, devolvemos la función para cerrar la suscripción
-    // y también un aviso de que podrías necesitar crear un índice en Firestore.
     console.log("Suscripción a pedidos creada. Si ves un error en la consola sobre un índice, Firestore te dará un link para crearlo con un solo click.");
     return () => unsubscribe();
 
@@ -137,24 +125,20 @@ const OrdersList = () => {
     setDeletingOrderIds(prev => [...prev, orderId]);
   
     try {
-      // Usamos un batch para agrupar todas las operaciones
       const batch = writeBatch(db);
   
-      // Devolvemos el stock a los productos
       for (const item of items) {
         const productRef = doc(db, "Products", item.id);
-        const productSnap = await getDoc(productRef); // Aún necesitamos esta lectura para obtener el stock actual
+        const productSnap = await getDoc(productRef);
         if (productSnap.exists()) {
           const newStock = (productSnap.data().stock || 0) + item.quantity;
           batch.update(productRef, { stock: newStock });
         }
       }
   
-      // Eliminamos el pedido
       const orderRef = doc(db, "Orders", orderId);
       batch.delete(orderRef);
   
-      // Ejecutamos todas las operaciones juntas
       await batch.commit();
   
       toast.success("Pedido eliminado y stock actualizado.");
@@ -187,13 +171,6 @@ const OrdersList = () => {
       setVendedorFiltro("");
     }
   };
-
-  // El resto de las funciones (handleEdit, generatePDF, etc.) pueden permanecer
-  // muy similares, ya que su lógica no depende de cómo se obtienen los datos.
-  // ... (Aquí iría el resto de tu código, como generatePDF, handleEditOrder, y el JSX)
-
-  // ... [Tu código para handleEditOrder, generatePDF, y JSX se mantiene aquí] ...
-  // He copiado el resto de tu componente abajo para que esté completo.
 
   const handleEditOrder = async (order) => {
     if (editingOrderIds.includes(order.id)) return;
@@ -257,9 +234,7 @@ const OrdersList = () => {
   return (
     <div className="container p-4">
       <h2 className="text-center mb-4">Pedidos Guardados</h2>
-      {/* ... Tu JSX de filtros es casi el mismo, solo cambia el estado que modifican ... */}
       <div className="row">
-        {/* ... Filtro Cliente (ahora usa setSelectedClient) ... */}
         <div className="col-12 col-md-3 mb-3">
           <label>Fecha desde:</label>
           <input type="date" className="form-control" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
@@ -308,19 +283,18 @@ const OrdersList = () => {
           {orders.map((order) => (
             <div key={order.id} className="col-12 col-md-6">
                 <div className="card mb-4 order-card">
-                  {/* ... El interior de tu card es el mismo ... */}
                   <div className="card-body">
                     <p className="card-title">pedido: #{order.number}</p>
                     <h4 className="card-title">{order.client}</h4>
                     <h6 className="card-title">{order.vendedorName}</h6>
                     <p className="card-subtitle mb-2 text-muted">Fecha: {format(new Date(order.date + 'T00:00:00'), "dd/MM/yyyy")}</p>
-                    <p><strong>Total: </strong>${order.total.toFixed(2)}</p>
+                    <p><strong>Total: </strong>${Number(order.total).toFixed(2)}</p>
                     <div className="mt-4">
                       <strong>Productos:</strong>
                       <div className="list-group mt-2" style={{maxHeight: '150px', overflowY: 'auto'}}>
                         {order.items?.map((item, index) => (
                           <div key={index} className="list-group-item">
-                            X{item.quantity} <strong>{item.name}</strong>: - ${ (item.price * item.quantity).toFixed(2) }
+                            X{item.quantity} <strong>{item.name}</strong>: - ${ (Number(item.price) * item.quantity).toFixed(2) }
                           </div>
                         ))}
                       </div>
@@ -352,7 +326,6 @@ const OrdersList = () => {
           ))}
         </div>
       )}
-      {/* La paginación ya no es necesaria si cargas los datos filtrados del servidor */}
     </div>
   );
 };
