@@ -3,10 +3,11 @@ import { CartContext } from '../context/CartContext';
 import { toast } from 'react-toastify';
 // Importamos directamente las funciones de Firestore
 import { db, auth } from '../firebase/config';
-import { collection, doc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, getDoc } from 'firebase/firestore'; // Corregido: Se eliminaron addDoc y updateDoc
+import { collection, doc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, getDoc } from 'firebase/firestore';
 import { format } from "date-fns";
 
-// Como vamos a manejar la lógica aquí, ya no necesitaríamos el 'api.js' para estas funciones.
+// La definición del componente que faltaba
+const Cart = () => {
   const { cartItems, removeFromCart, clearCart, totalAmount, setCartItems } = useContext(CartContext);
   const [clients, setClients] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -45,8 +46,7 @@ import { format } from "date-fns";
     }
 
     try {
-      // --- 1. Verificación de Stock (Más robusta) ---
-      // Leemos el stock actual de la base de datos para cada producto en el carrito.
+      // --- Verificación de Stock ---
       const productChecks = await Promise.all(
         cartItems.map(item => getDoc(doc(db, "Products", item.id)))
       );
@@ -57,14 +57,13 @@ import { format } from "date-fns";
         if (productData.stock < cartItem.quantity) {
           toast.error(`Stock insuficiente para ${productData.name}. Solo quedan ${productData.stock}.`);
           setSaving(false);
-          return; // Detenemos la operación por completo
+          return;
         }
       }
 
-      // --- 2. Usar una Escritura por Lote (Batch Write) ---
+      // --- Escritura por Lote ---
       const batch = writeBatch(db);
-      
-      const newOrderRef = doc(collection(db, "Orders")); // Creamos una referencia para el nuevo pedido
+      const newOrderRef = doc(collection(db, "Orders"));
 
       const vendedorName = currentUser.displayName || "Desconocido";
       const vendedorEmail = currentUser.email || "Desconocido";
@@ -83,10 +82,8 @@ import { format } from "date-fns";
         createdAt: serverTimestamp(),
       };
 
-      // Añadimos la creación del nuevo pedido al lote
       batch.set(newOrderRef, orderDetails);
 
-      // Añadimos la actualización de stock de cada producto al lote
       for (const item of cartItems) {
         const productRef = doc(db, "Products", item.id);
         const currentStock = productChecks.find(p => p.id === item.id).data().stock;
@@ -94,7 +91,6 @@ import { format } from "date-fns";
         batch.update(productRef, { stock: newStock });
       }
 
-      // 3. Ejecutamos todas las operaciones en una sola transacción
       await batch.commit();
 
       toast.success("Pedido guardado con éxito!");
@@ -107,7 +103,7 @@ import { format } from "date-fns";
       console.error("Error al guardar pedido:", error);
       toast.error("Ocurrió un error al guardar el pedido.");
     } finally {
-      setSaving(false); // Liberamos el botón tanto en éxito como en error
+      setSaving(false);
     }
   };
 
@@ -244,6 +240,6 @@ import { format } from "date-fns";
       )}
     </div>
   );
-;
+}; // La llave de cierre que faltaba
 
 export default Cart;
