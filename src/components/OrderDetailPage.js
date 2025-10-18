@@ -47,7 +47,7 @@ const OrderDetailsPage = () => {
             border: "2px solid #007bff",
             borderRadius: "8px",
             boxShadow: "0 4px 8px rgba(0, 0, 0, 0.1)",
-            backgroundColor: "rgba(255, 255, 255, 0.9)",
+            backgroundColor: "rgba(255, 255, 255, 0.2)",
             maxWidth: "600px",
             margin: "0 auto",
           }}
