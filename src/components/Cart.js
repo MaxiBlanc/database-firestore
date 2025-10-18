@@ -3,10 +3,10 @@ import { CartContext } from '../context/CartContext';
 import { toast } from 'react-toastify';
 // Importamos directamente las funciones de Firestore
 import { db, auth } from '../firebase/config';
-import { collection, doc, addDoc, updateDoc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, getDoc } from 'firebase/firestore'; // 1. Importar writeBatch y getDoc
+import { collection, doc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, getDoc } from 'firebase/firestore'; // Corregido: Se eliminaron addDoc y updateDoc
 import { format } from "date-fns";
 
-const Cart = () => {
+// Como vamos a manejar la lógica aquí, ya no necesitaríamos el 'api.js' para estas funciones.
   const { cartItems, removeFromCart, clearCart, totalAmount, setCartItems } = useContext(CartContext);
   const [clients, setClients] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -244,6 +244,6 @@ const Cart = () => {
       )}
     </div>
   );
-};
+;
 
 export default Cart;
