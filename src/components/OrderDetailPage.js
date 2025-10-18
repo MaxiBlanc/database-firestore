@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { db } from "../firebase/config";
 import { doc, onSnapshot } from "firebase/firestore";
-import { format } from "date-fns"; // Importar format para la fecha
+import { format } from "date-fns";
 
 const OrderDetailsPage = () => {
   const [order, setOrder] = useState(null);
@@ -16,7 +16,6 @@ const OrderDetailsPage = () => {
       return;
     }
     
-    // Corregido: El nombre de la colección es "Orders" (con 'O' mayúscula)
     const docRef = doc(db, "Orders", orderId);
 
     const unsubscribe = onSnapshot(docRef, (doc) => {
@@ -60,11 +59,10 @@ const OrderDetailsPage = () => {
             <strong>Cliente:</strong> {order.client}
           </p>
           <p>
-            {/* Usamos format para mostrar la fecha de forma legible */}
             <strong>Fecha:</strong> {order.date ? format(new Date(order.date + 'T00:00:00'), "dd/MM/yyyy") : 'N/A'}
           </p>
           <p>
-            <strong>Total:</strong> ${order.total.toFixed(2)}
+            <strong>Total:</strong> ${Number(order.total).toFixed(2)}
           </p>
           <p>
             <strong>Vendedor:</strong> {order.vendedorName}
@@ -74,7 +72,8 @@ const OrderDetailsPage = () => {
           <ul style={{ paddingLeft: "1.5rem" }}>
             {order.items.map((item, index) => (
               <li key={index} style={{ marginBottom: "0.5rem" }}>
-                {item.quantity} x {item.name} - ${item.price.toFixed(2)} c/u
+                {/* CORRECCIÓN APLICADA AQUÍ */}
+                {item.quantity} x {item.name} - ${Number(item.price).toFixed(2)} c/u
               </li>
             ))}
           </ul>
