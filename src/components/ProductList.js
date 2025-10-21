@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { ProductCard } from "./ProductCard"; // Tu componente de tarjeta de producto
-import { db } from "../firebase/config";
+import { ProductCard } from "./ProductCard";
+import { db, auth } from "../firebase/config"; // Importamos auth
+import { useAuthState } from "react-firebase-hooks/auth"; // Importamos el hook para el usuario
 import { collection, query, where, onSnapshot, orderBy } from "firebase/firestore";
 import "./ProductList.css";
 
@@ -10,10 +11,13 @@ export const ProductList = () => {
   const [selectedBrand, setSelectedBrand] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(true);
+  
+  // 1. Obtenemos el usuario actual en tiempo real
+  const [user] = useAuthState(auth);
 
-  // --- EFECTOS OPTIMIZADOS ---
+  // 2. Creamos una variable simple para saber si es admin o no
+  const isAdmin = user?.email === "admin@demo-distribuidora.com";
 
-  // 1. Obtenemos la lista de marcas en tiempo real.
   useEffect(() => {
     setLoading(true);
     const brandsQuery = query(collection(db, "brands"), orderBy("name", "asc"));
@@ -29,16 +33,13 @@ export const ProductList = () => {
     return () => unsubscribe();
   }, []);
 
-  // 2. Obtenemos los productos SÓLO CUANDO se selecciona una marca.
   useEffect(() => {
-    // Si no hay marca seleccionada, no hacemos nada y limpiamos la lista de productos.
     if (!selectedBrand) {
       setProducts([]);
       return;
     }
 
     setLoading(true);
-    // Creamos una consulta que pide a Firestore SÓLO los productos de la marca seleccionada.
     const productsQuery = query(
       collection(db, "Products"), 
       where("brand", "==", selectedBrand),
@@ -54,15 +55,9 @@ export const ProductList = () => {
       setLoading(false);
     });
     
-    // Esta limpieza es crucial. Cierra la suscripción anterior
-    // cada vez que el usuario elige una nueva marca.
     return () => unsubscribe();
+  }, [selectedBrand]);
 
-  }, [selectedBrand]); // Este efecto se ejecuta cada vez que 'selectedBrand' cambia.
-
-
-  // --- MANEJADORES DE EVENTOS ---
-  
   const handleBrandClick = (brandName) => {
     setSelectedBrand(brandName);
     setSearchTerm("");
@@ -73,8 +68,6 @@ export const ProductList = () => {
     setSearchTerm("");
   };
 
-  // El filtrado por búsqueda ahora es súper rápido porque opera
-  // sobre la lista ya filtrada por marca que nos dio Firestore.
   const filteredProducts = products.filter((product) =>
     product.name.toLowerCase().includes(searchTerm.toLowerCase())
   );
@@ -121,8 +114,8 @@ export const ProductList = () => {
             {filteredProducts.length > 0 ? (
               filteredProducts.map((product) => (
                 <div className="col-md-4 d-flex justify-content-center mb-4" key={product.id}>
-                  {/* Aquí va tu ProductCard ya optimizado */}
-                  <ProductCard product={product} />
+                  {/* 3. Pasamos la variable 'isAdmin' a cada tarjeta de producto */}
+                  <ProductCard product={product} isAdmin={isAdmin} />
                 </div>
               ))
             ) : (

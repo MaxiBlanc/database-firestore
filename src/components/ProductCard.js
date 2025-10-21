@@ -1,34 +1,30 @@
 import { useContext, useState } from "react";
 import { CartContext } from "../context/CartContext";
 import { toast } from "react-toastify";
-import { db } from "../firebase/config"; // Importamos db para la referencia
-import { doc, deleteDoc } from "firebase/firestore"; // Importamos deleteDoc
+import { db } from "../firebase/config";
+import { doc, deleteDoc } from "firebase/firestore";
 import { useNavigate } from "react-router-dom";
 import "./ProductCard.css";
 
-// Asumo que tu archivo api.js tenía algo como esto.
-// Lo ponemos aquí para que el componente sea autocontenido.
 const deleteProductFromDb = async (id) => {
-  await deleteDoc(doc(db, "Products", id)); // Asumo que la colección es "Products"
+  await deleteDoc(doc(db, "Products", id));
 };
 
-export function ProductCard({ product }) {
+// 1. Recibimos la nueva prop 'isAdmin'
+export function ProductCard({ product, isAdmin }) {
   const navigate = useNavigate();
   const { addToCart, cartItems } = useContext(CartContext);
   const [quantity, setQuantity] = useState(1);
-  const [isDeleting, setIsDeleting] = useState(false); // Estado para deshabilitar el botón
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const isInCart = cartItems.some((item) => item.id === product.id);
 
   const onDeleteProduct = async (id) => {
-    // Usamos un modal de confirmación no bloqueante o el confirm de window si lo prefieres
     if (window.confirm("¿Estás seguro de que deseas eliminar este producto?")) {
       setIsDeleting(true);
       try {
         await deleteProductFromDb(id);
         toast.success("Producto eliminado exitosamente");
-        // YA NO RECARGAMOS LA PÁGINA.
-        // Si el componente padre usa onSnapshot, el producto desaparecerá solo.
       } catch (error) {
         toast.error("Error al eliminar el producto.");
         console.error("Error deleting product:", error);
@@ -58,26 +54,28 @@ export function ProductCard({ product }) {
     if (quantity > 1) setQuantity(quantity - 1);
   };
 
-  // El resto del JSX es prácticamente el mismo, solo ajustamos el botón de eliminar.
   return (
     <div className="card mb-3 card-product" style={{ width: "18rem" }}>
       <div className="card-body">
-        <div className="d-flex justify-content-between">
-          <button
-            className="btn btn-warning btn-sm d-flex align-items-center"
-            onClick={() => navigate(`/edit/${product.id}`)}
-          >
-            <i className="material-icons">edit</i>
-          </button>
+        {/* 2. Mostramos los botones SÓLO si 'isAdmin' es true */}
+        {isAdmin && (
+          <div className="d-flex justify-content-between">
+            <button
+              className="btn btn-warning btn-sm d-flex align-items-center"
+              onClick={() => navigate(`/edit/${product.id}`)}
+            >
+              <i className="material-icons">edit</i>
+            </button>
 
-          <button
-            className="btn btn-danger btn-sm d-flex align-items-center"
-            onClick={() => onDeleteProduct(product.id)}
-            disabled={isDeleting} // Deshabilitamos mientras se borra
-          >
-            {isDeleting ? <span className="spinner-border spinner-border-sm"></span> : <i className="material-icons">close</i>}
-          </button>
-        </div>
+            <button
+              className="btn btn-danger btn-sm d-flex align-items-center"
+              onClick={() => onDeleteProduct(product.id)}
+              disabled={isDeleting}
+            >
+              {isDeleting ? <span className="spinner-border spinner-border-sm"></span> : <i className="material-icons">close</i>}
+            </button>
+          </div>
+        )}
 
         <div className="text-center mt-2">
           <h5>{product.name}</h5>

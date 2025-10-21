@@ -143,9 +143,10 @@ const Cart = () => {
       )
     : [];
 
+  // --- AQUÍ ESTÁ LA MODIFICACIÓN ---
   const handleClientSelect = (client) => {
     setSelectedClient(client);
-    setSearchTerm(client.name);
+    setSearchTerm(''); // Limpiamos el buscador para ocultar la lista desplegable
   };
   
   return (
@@ -240,6 +241,7 @@ const Cart = () => {
       )}
     </div>
   );
-}; // La llave de cierre que faltaba
+};
 
 export default Cart;
+
