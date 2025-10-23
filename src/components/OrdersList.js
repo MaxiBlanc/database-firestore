@@ -16,7 +16,7 @@ import {
 } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { useCart } from "../context/CartContext";
-import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg"; // Asegúrate que esta ruta sea correcta
+import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg";
 
 const OrdersList = () => {
   const adminEmail = "admin@demo-distribuidora.com";
@@ -27,6 +27,8 @@ const OrdersList = () => {
   const [userEmail, setUserEmail] = useState(null);
   
   // Estados para filtros
+  const [allClients, setAllClients] = useState([]); // NUEVO: Lista completa de clientes para el buscador
+  const [clientSearchTerm, setClientSearchTerm] = useState(""); // NUEVO: Término de búsqueda para el cliente
   const [selectedClient, setSelectedClient] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -36,21 +38,33 @@ const OrdersList = () => {
   
   // Estados para la UI
   const [totalRecaudado, setTotalRecaudado] = useState(0);
-  const [vendedores, setVendedores] = useState([]); // Solo para el admin
+  const [vendedores, setVendedores] = useState([]);
   const [deletingOrderIds, setDeletingOrderIds] = useState([]);
   const [editingOrderIds, setEditingOrderIds] = useState([]);
 
   const { clearCart, setCartItems } = useCart();
 
-  // --- EFECTO PRINCIPAL PARA OBTENER DATOS ---
+  // --- EFECTOS ---
+
+  // Efecto para obtener el usuario actual
   useEffect(() => {
     const authUnsubscribe = onAuthStateChanged(auth, (user) => {
       setUserEmail(user ? user.email : null);
     });
-
     return () => authUnsubscribe();
   }, []);
 
+  // NUEVO: Efecto para obtener la lista de clientes para el buscador
+  useEffect(() => {
+    const clientsQuery = query(collection(db, "Clients"), orderBy("name", "asc"));
+    const unsubscribe = onSnapshot(clientsQuery, (snapshot) => {
+        const clientsList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        setAllClients(clientsList);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  // Efecto principal para obtener los pedidos filtrados
   useEffect(() => {
     if (!userEmail) {
       setOrders([]);
@@ -60,11 +74,9 @@ const OrdersList = () => {
 
     setLoading(true);
     
-    // AQUÍ ESTÁ LA CORRECCIÓN: Ordenamos por 'date' que todos los pedidos tienen.
-    // También agregamos un segundo ordenamiento por 'number' para consistencia.
     let q = query(collection(db, "Orders"), orderBy("date", "desc"), orderBy("number", "desc"));
 
-    // Filtro por Vendedor
+    // Aplicar filtros a la consulta de Firestore
     if (userEmail !== adminEmail) {
       q = query(q, where("vendedorEmail", "==", userEmail));
     } else if (vendedorFiltro) {
@@ -114,19 +126,41 @@ const OrdersList = () => {
       setLoading(false);
     });
     
-    console.log("Suscripción a pedidos creada. Si ves un error en la consola sobre un índice, Firestore te dará un link para crearlo con un solo click.");
     return () => unsubscribe();
 
   }, [userEmail, selectedClient, startDate, endDate, paymentFilter, deliveryFilter, vendedorFiltro]);
 
+  // --- MANEJADORES DE EVENTOS ---
+  
+  const filteredClients = clientSearchTerm
+    ? allClients.filter(client =>
+        client.name.toLowerCase().includes(clientSearchTerm.toLowerCase())
+      )
+    : [];
+
+  const handleClientSelect = (client) => {
+    setSelectedClient(client.name);
+    setClientSearchTerm(""); // Limpia el buscador al seleccionar
+  };
+
+  const resetFilters = () => {
+    setSelectedClient("");
+    setClientSearchTerm(""); // Limpia el buscador de cliente
+    setStartDate("");
+    setEndDate("");
+    setPaymentFilter("all");
+    setDeliveryFilter("all");
+    if (userEmail === adminEmail) {
+      setVendedorFiltro("");
+    }
+  };
 
   const handleDeleteOrder = async (orderId, items) => {
+    // ... (código sin cambios)
     if (deletingOrderIds.includes(orderId)) return;
     setDeletingOrderIds(prev => [...prev, orderId]);
-  
     try {
       const batch = writeBatch(db);
-  
       for (const item of items) {
         const productRef = doc(db, "Products", item.id);
         const productSnap = await getDoc(productRef);
@@ -135,12 +169,9 @@ const OrdersList = () => {
           batch.update(productRef, { stock: newStock });
         }
       }
-  
       const orderRef = doc(db, "Orders", orderId);
       batch.delete(orderRef);
-  
       await batch.commit();
-  
       toast.success("Pedido eliminado y stock actualizado.");
     } catch (error) {
       console.error("Error al eliminar el pedido:", error);
@@ -151,6 +182,7 @@ const OrdersList = () => {
   };
 
   const updateOrderStatusHandler = async (orderId, field, value) => {
+    // ... (código sin cambios)
     try {
         const orderRef = doc(db, "Orders", orderId);
         await updateDoc(orderRef, { [field]: value });
@@ -161,18 +193,8 @@ const OrdersList = () => {
     }
   };
   
-  const resetFilters = () => {
-    setSelectedClient("");
-    setStartDate("");
-    setEndDate("");
-    setPaymentFilter("all");
-    setDeliveryFilter("all");
-    if (userEmail === adminEmail) {
-      setVendedorFiltro("");
-    }
-  };
-
   const handleEditOrder = async (order) => {
+    // ... (código sin cambios)
     if (editingOrderIds.includes(order.id)) return;
     setEditingOrderIds((prev) => [...prev, order.id]);
     try {
@@ -199,6 +221,7 @@ const OrdersList = () => {
   };
   
   const generatePDF = (order) => {
+    // ... (código sin cambios)
     try {
       const docPDF = new jsPDF("p", "mm", "a4");
       const margin = 10; let y = 25;
@@ -234,6 +257,41 @@ const OrdersList = () => {
   return (
     <div className="container p-4">
       <h2 className="text-center mb-4">Pedidos Guardados</h2>
+      
+      {/* --- NUEVO BLOQUE DE BÚSQUEDA DE CLIENTE --- */}
+      <div className="mb-3 position-relative">
+        <label>Buscar cliente:</label>
+        <input
+          type="text"
+          className="form-control"
+          placeholder="Escribe para buscar un cliente..."
+          value={clientSearchTerm}
+          onChange={(e) => setClientSearchTerm(e.target.value)}
+        />
+        {clientSearchTerm && filteredClients.length > 0 && (
+          <ul className="list-group mt-1 position-absolute w-100" style={{ zIndex: 1000 }}>
+            {filteredClients.slice(0, 5).map(client => (
+              <li
+                key={client.id}
+                className="list-group-item list-group-item-action"
+                onMouseDown={() => handleClientSelect(client)}
+                style={{ cursor: 'pointer' }}
+              >
+                {client.name}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {selectedClient && (
+        <div className="mb-3 alert alert-info d-flex justify-content-between align-items-center">
+          <span><strong>Filtrando por:</strong> {selectedClient}</span>
+          <button className="btn-close" onClick={() => setSelectedClient("")}></button>
+        </div>
+      )}
+      {/* --- FIN DEL NUEVO BLOQUE --- */}
+
       <div className="row">
         <div className="col-12 col-md-3 mb-3">
           <label>Fecha desde:</label>
