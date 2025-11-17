@@ -10,22 +10,22 @@ import { format } from "date-fns";
 const Cart = () => {
   const { cartItems, removeFromCart, clearCart, totalAmount, setCartItems } = useContext(CartContext);
   const [clients, setClients] = useState([]);
-  const [clientsLoading, setClientsLoading] = useState(true); // <-- ESTADO DE CARGA
+  const [clientsLoading, setClientsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState(null);
   const [newOrderNumber, setNewOrderNumber] = useState(null);
   const [saving, setSaving] = useState(false);
   
   useEffect(() => {
-    setClientsLoading(true); // <-- Empezamos a cargar
+    setClientsLoading(true);
     const q = query(collection(db, "Clients"), orderBy("name", "asc"));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const clientData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setClients(clientData);
-      setClientsLoading(false); // <-- Terminamos de cargar
+      setClientsLoading(false);
     }, (error) => {
         console.error("Error al cargar clientes:", error);
-        setClientsLoading(false); // <-- Terminamos de cargar incluso si hay error
+        setClientsLoading(false);
     });
 
     const orderNumber = format(new Date(), "yyyyMMddHHmmss");
@@ -35,28 +35,24 @@ const Cart = () => {
   }, []);
 
   const handleSaveOrder = async () => {
+    // ... (código de handleSaveOrder sin cambios)
     if (saving) return;
     setSaving(true);
-
     if (!selectedClient) {
       toast.error("Por favor, selecciona un cliente.");
       setSaving(false);
       return;
     }
-
     const currentUser = auth.currentUser;
     if (!currentUser) {
       toast.error("No hay usuario logueado.");
       setSaving(false);
       return;
     }
-
     try {
-      // --- Verificación de Stock ---
       const productChecks = await Promise.all(
         cartItems.map(item => getDoc(doc(db, "Products", item.id)))
       );
-
       for (const productDoc of productChecks) {
         const productData = productDoc.data();
         const cartItem = cartItems.find(item => item.id === productDoc.id);
@@ -66,14 +62,10 @@ const Cart = () => {
           return;
         }
       }
-
-      // --- Escritura por Lote ---
       const batch = writeBatch(db);
       const newOrderRef = doc(collection(db, "Orders"));
-
       const vendedorName = currentUser.displayName || "Desconocido";
       const vendedorEmail = currentUser.email || "Desconocido";
-
       const orderDetails = {
         number: newOrderNumber,
         client: selectedClient.name,
@@ -87,24 +79,19 @@ const Cart = () => {
         vendedorEmail,
         createdAt: serverTimestamp(),
       };
-
       batch.set(newOrderRef, orderDetails);
-
       for (const item of cartItems) {
         const productRef = doc(db, "Products", item.id);
         const currentStock = productChecks.find(p => p.id === item.id).data().stock;
         const newStock = currentStock - item.quantity;
         batch.update(productRef, { stock: newStock });
       }
-
       await batch.commit();
-
       toast.success("Pedido guardado con éxito!");
       clearCart();
       setNewOrderNumber(format(new Date(), "yyyyMMddHHmmss"));
       setSelectedClient(null);
       setSearchTerm('');
-
     } catch (error) {
       console.error("Error al guardar pedido:", error);
       toast.error("Ocurrió un error al guardar el pedido.");
@@ -114,6 +101,7 @@ const Cart = () => {
   };
 
   const incrementQuantity = (item) => {
+    // ... (código de incrementQuantity sin cambios)
     if (item.quantity < item.stock) {
       const updatedCart = cartItems.map(cartItem =>
         cartItem.id === item.id
@@ -128,6 +116,7 @@ const Cart = () => {
   };
 
   const decrementQuantity = (item) => {
+    // ... (código de decrementQuantity sin cambios)
     if (item.quantity > 1) {
       const updatedCart = cartItems.map(cartItem =>
         cartItem.id === item.id
@@ -143,9 +132,11 @@ const Cart = () => {
     setSearchTerm(e.target.value);
   };
 
+  // --- CORRECCIÓN 2: FILTRO MÁS SEGURO ---
+  // Añadimos '?' (optional chaining) por si algún cliente no tiene nombre.
   const filteredClients = searchTerm
     ? clients.filter(client =>
-        client.name.toLowerCase().includes(searchTerm.toLowerCase())
+        client.name?.toLowerCase().includes(searchTerm.toLowerCase())
       )
     : [];
 
@@ -166,6 +157,7 @@ const Cart = () => {
           {newOrderNumber !== null && <h4>Pedido #{newOrderNumber}</h4>}
           
           {cartItems.map(item => (
+            // ... (código del map de items sin cambios)
             <div key={item.id} className="d-flex flex-column border-bottom pb-2 mb-3">
               <h6 className="m-0 text-center">{item.name}</h6>
               <div className="d-flex justify-content-between align-items-center mt-2">
@@ -204,17 +196,17 @@ const Cart = () => {
           <h3>Total: ${totalAmount()}</h3>
 
           <div className="mb-3 position-relative">
-             {/* --- AQUÍ ESTÁ LA CORRECCIÓN EN EL JSX --- */}
+             {/* --- CORRECCIÓN 1: INPUT SIMPLIFICADO --- */}
             <input
               type="text"
               className="form-control"
               placeholder={clientsLoading ? "Cargando clientes..." : "Buscar o seleccionar cliente"}
               value={searchTerm}
               onChange={handleSearchChange}
-              onFocus={() => { if (!searchTerm) setSearchTerm(' '); }}
-              onBlur={() => { setTimeout(() => { if (searchTerm.trim() === '') setSearchTerm(''); }, 200); }}
+              // onFocus y onBlur eliminados para mayor estabilidad
               disabled={clientsLoading} 
             />
+            {/* Si searchTerm no está vacío, mostramos la lista */}
             {searchTerm && filteredClients.length > 0 && (
               <ul className="list-group mt-1 position-absolute w-100" style={{ zIndex: 1000 }}>
                 {filteredClients.slice(0, 5).map(client => (
