@@ -10,16 +10,22 @@ import { format } from "date-fns";
 const Cart = () => {
   const { cartItems, removeFromCart, clearCart, totalAmount, setCartItems } = useContext(CartContext);
   const [clients, setClients] = useState([]);
+  const [clientsLoading, setClientsLoading] = useState(true); // <-- 1. NUEVO ESTADO
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState(null);
   const [newOrderNumber, setNewOrderNumber] = useState(null);
   const [saving, setSaving] = useState(false);
   
   useEffect(() => {
+    setClientsLoading(true); // <-- 2. Empezamos a cargar
     const q = query(collection(db, "Clients"), orderBy("name", "asc"));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const clientData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setClients(clientData);
+      setClientsLoading(false); // <-- 3. Terminamos de cargar
+    }, (error) => {
+        console.error("Error al cargar clientes:", error);
+        setClientsLoading(false); // <-- 4. Terminamos de cargar incluso si hay error
     });
 
     const orderNumber = format(new Date(), "yyyyMMddHHmmss");
@@ -143,10 +149,9 @@ const Cart = () => {
       )
     : [];
 
-  // --- AQUÍ ESTÁ LA MODIFICACIÓN ---
   const handleClientSelect = (client) => {
     setSelectedClient(client);
-    setSearchTerm(''); // Limpiamos el buscador para ocultar la lista desplegable
+    setSearchTerm('');
   };
   
   return (
@@ -199,14 +204,16 @@ const Cart = () => {
           <h3>Total: ${totalAmount()}</h3>
 
           <div className="mb-3 position-relative">
+             {/* --- 5. ACTUALIZAMOS LA BARRA DE BÚSQUEDA --- */}
             <input
               type="text"
               className="form-control"
-              placeholder="Buscar o seleccionar cliente"
+              placeholder={clientsLoading ? "Cargando clientes..." : "Buscar o seleccionar cliente"}
               value={searchTerm}
               onChange={handleSearchChange}
               onFocus={() => { if (!searchTerm) setSearchTerm(' '); }}
               onBlur={() => { setTimeout(() => { if (searchTerm.trim() === '') setSearchTerm(''); }, 200); }}
+              disabled={clientsLoading} // La deshabilitamos mientras carga
             />
             {searchTerm && filteredClients.length > 0 && (
               <ul className="list-group mt-1 position-absolute w-100" style={{ zIndex: 1000 }}>
@@ -244,4 +251,3 @@ const Cart = () => {
 };
 
 export default Cart;
-
