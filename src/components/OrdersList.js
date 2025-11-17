@@ -23,12 +23,13 @@ const OrdersList = () => {
 
   // --- ESTADOS ---
   const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(true); // Para la carga de pedidos
   const [userEmail, setUserEmail] = useState(null);
   
   // Estados para filtros
-  const [allClients, setAllClients] = useState([]); // NUEVO: Lista completa de clientes para el buscador
-  const [clientSearchTerm, setClientSearchTerm] = useState(""); // NUEVO: Término de búsqueda para el cliente
+  const [allClients, setAllClients] = useState([]);
+  const [clientsLoading, setClientsLoading] = useState(true); // <-- 1. ESTADO DE CARGA AÑADIDO
+  const [clientSearchTerm, setClientSearchTerm] = useState("");
   const [selectedClient, setSelectedClient] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -46,7 +47,6 @@ const OrdersList = () => {
 
   // --- EFECTOS ---
 
-  // Efecto para obtener el usuario actual
   useEffect(() => {
     const authUnsubscribe = onAuthStateChanged(auth, (user) => {
       setUserEmail(user ? user.email : null);
@@ -54,12 +54,17 @@ const OrdersList = () => {
     return () => authUnsubscribe();
   }, []);
 
-  // NUEVO: Efecto para obtener la lista de clientes para el buscador
+  // 2. USEEFFECT DE CLIENTES ACTUALIZADO
   useEffect(() => {
+    setClientsLoading(true); // <-- Empezamos a cargar
     const clientsQuery = query(collection(db, "Clients"), orderBy("name", "asc"));
     const unsubscribe = onSnapshot(clientsQuery, (snapshot) => {
         const clientsList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         setAllClients(clientsList);
+        setClientsLoading(false); // <-- Terminamos de cargar
+    }, (error) => {
+        console.error("Error al cargar clientes:", error);
+        setClientsLoading(false); // <-- Terminamos de cargar si hay error
     });
     return () => unsubscribe();
   }, []);
@@ -132,9 +137,10 @@ const OrdersList = () => {
 
   // --- MANEJADORES DE EVENTOS ---
   
+  // 3. FILTRO MÁS SEGURO
   const filteredClients = clientSearchTerm
     ? allClients.filter(client =>
-        client.name.toLowerCase().includes(clientSearchTerm.toLowerCase())
+        client.name?.toLowerCase().includes(clientSearchTerm.toLowerCase())
       )
     : [];
 
@@ -258,16 +264,18 @@ const OrdersList = () => {
     <div className="container p-4">
       <h2 className="text-center mb-4">Pedidos Guardados</h2>
       
-      {/* --- NUEVO BLOQUE DE BÚSQUEDA DE CLIENTE --- */}
+      {/* --- 4. INPUT DE BUSQUEDA ACTUALIZADO --- */}
       <div className="mb-3 position-relative">
         <label>Buscar cliente:</label>
         <input
           type="text"
           className="form-control"
-          placeholder="Escribe para buscar un cliente..."
+          placeholder={clientsLoading ? "Cargando clientes..." : "Escribe para buscar un cliente..."}
           value={clientSearchTerm}
           onChange={(e) => setClientSearchTerm(e.target.value)}
+          disabled={clientsLoading} // <-- Deshabilitado mientras carga
         />
+        {/* Simplificamos: solo mostramos la lista si hay un término de búsqueda */}
         {clientSearchTerm && filteredClients.length > 0 && (
           <ul className="list-group mt-1 position-absolute w-100" style={{ zIndex: 1000 }}>
             {filteredClients.slice(0, 5).map(client => (
@@ -290,7 +298,7 @@ const OrdersList = () => {
           <button className="btn-close" onClick={() => setSelectedClient("")}></button>
         </div>
       )}
-      {/* --- FIN DEL NUEVO BLOQUE --- */}
+      {/* --- FIN DEL BLOQUE --- */}
 
       <div className="row">
         <div className="col-12 col-md-3 mb-3">
