@@ -10,22 +10,22 @@ import { format } from "date-fns";
 const Cart = () => {
   const { cartItems, removeFromCart, clearCart, totalAmount, setCartItems } = useContext(CartContext);
   const [clients, setClients] = useState([]);
-  const [clientsLoading, setClientsLoading] = useState(true); // <-- 1. NUEVO ESTADO
+  const [clientsLoading, setClientsLoading] = useState(true); // <-- ESTADO DE CARGA
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedClient, setSelectedClient] = useState(null);
   const [newOrderNumber, setNewOrderNumber] = useState(null);
   const [saving, setSaving] = useState(false);
   
   useEffect(() => {
-    setClientsLoading(true); // <-- 2. Empezamos a cargar
+    setClientsLoading(true); // <-- Empezamos a cargar
     const q = query(collection(db, "Clients"), orderBy("name", "asc"));
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const clientData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
       setClients(clientData);
-      setClientsLoading(false); // <-- 3. Terminamos de cargar
+      setClientsLoading(false); // <-- Terminamos de cargar
     }, (error) => {
         console.error("Error al cargar clientes:", error);
-        setClientsLoading(false); // <-- 4. Terminamos de cargar incluso si hay error
+        setClientsLoading(false); // <-- Terminamos de cargar incluso si hay error
     });
 
     const orderNumber = format(new Date(), "yyyyMMddHHmmss");
@@ -204,7 +204,7 @@ const Cart = () => {
           <h3>Total: ${totalAmount()}</h3>
 
           <div className="mb-3 position-relative">
-             {/* --- 5. ACTUALIZAMOS LA BARRA DE BÚSQUEDA --- */}
+             {/* --- AQUÍ ESTÁ LA CORRECCIÓN EN EL JSX --- */}
             <input
               type="text"
               className="form-control"
@@ -213,7 +213,7 @@ const Cart = () => {
               onChange={handleSearchChange}
               onFocus={() => { if (!searchTerm) setSearchTerm(' '); }}
               onBlur={() => { setTimeout(() => { if (searchTerm.trim() === '') setSearchTerm(''); }, 200); }}
-              disabled={clientsLoading} // La deshabilitamos mientras carga
+              disabled={clientsLoading} 
             />
             {searchTerm && filteredClients.length > 0 && (
               <ul className="list-group mt-1 position-absolute w-100" style={{ zIndex: 1000 }}>
