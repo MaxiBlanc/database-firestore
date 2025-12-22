@@ -234,11 +234,12 @@ const OrdersList = () => {
       let y = 25;
 
       const addHeader = () => {
-        try { docPDF.addImage(imagedg, "JPEG", margin, y - 15, 25, 20); } 
+        try { docPDF.addImage(imagedg, "JPEG", margin, 10, 25, 20); } 
         catch (e) { console.warn("No se pudo cargar el logo:", e); }
         docPDF.setFontSize(10);
         docPDF.text(`Fecha: ${format(new Date(order.date + 'T00:00:00'), "dd/MM/yyyy")}`, 160, 15);
-        y = 25;
+        // Colocar el contenido del header debajo de la imagen para evitar solapamientos
+        y = 40;
         docPDF.setFontSize(12);
         docPDF.text(`Cliente: ${order.client}`, margin, y);
         // Mover el numero de pedido un poco a la izquierda para que no se corte
