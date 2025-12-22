@@ -230,32 +230,70 @@ const OrdersList = () => {
     // ... (código sin cambios)
     try {
       const docPDF = new jsPDF("p", "mm", "a4");
-      const margin = 10; let y = 25;
-      try { docPDF.addImage(imagedg, "JPEG", margin, y - 15, 25, 20); } 
-      catch (e) { console.warn("No se pudo cargar el logo:", e); }
-      docPDF.setFontSize(10);
-      docPDF.text(`Fecha: ${format(new Date(order.date + 'T00:00:00'), "dd/MM/yyyy")}`, 160, 15);
-      y += 10;
-      docPDF.setFontSize(12);
-      docPDF.text(`Cliente: ${order.client}`, margin, y);
-      docPDF.text(`Pedido Nº: ${order.number || order.id}`, 160, y);
-      y += 5; docPDF.setLineWidth(0.3); docPDF.line(margin, y, 200, y);
-      y += 8; docPDF.setFontSize(11);
-      docPDF.text("Cant.", margin, y); docPDF.text("Producto", margin + 20, y);
-      docPDF.text("P. Unit.", 135, y); docPDF.text("Subtotal", 170, y);
-      y += 2; docPDF.line(margin, y, 200, y); y += 8; docPDF.setFontSize(10);
-      order.items.forEach((item) => {
+      const margin = 10;
+      let y = 25;
+
+      const addHeader = () => {
+        try { docPDF.addImage(imagedg, "JPEG", margin, y - 15, 25, 20); } 
+        catch (e) { console.warn("No se pudo cargar el logo:", e); }
+        docPDF.setFontSize(10);
+        docPDF.text(`Fecha: ${format(new Date(order.date + 'T00:00:00'), "dd/MM/yyyy")}`, 160, 15);
+        y = 25;
+        docPDF.setFontSize(12);
+        docPDF.text(`Cliente: ${order.client}`, margin, y);
+        // Mover el numero de pedido un poco a la izquierda para que no se corte
+        docPDF.text(`Pedido Nº: ${order.number || order.id}`, 140, y);
+        y += 5;
+        docPDF.setLineWidth(0.3);
+        docPDF.line(margin, y, 200, y);
+        y += 8;
+        docPDF.setFontSize(11);
+        docPDF.text("Cant.", margin, y);
+        docPDF.text("Producto", margin + 20, y);
+        docPDF.text("P. Unit.", 135, y);
+        docPDF.text("Subtotal", 170, y);
+        y += 2;
+        docPDF.line(margin, y, 200, y);
+        y += 8;
+        docPDF.setFontSize(10);
+      };
+
+      // Primero dibujamos el header
+      addHeader();
+
+      const maxY = 275; // límite antes de añadir nueva página
+
+      (order.items || []).forEach((item) => {
         const price = Number(item.price) || 0;
-        const subtotal = (price * item.quantity).toFixed(2);
-        if (y > 270) { /* ... page break logic ... */ }
-        const productName = item.name.length > 35 ? item.name.substring(0, 35) + "..." : item.name;
-        docPDF.text(String(item.quantity), margin, y); docPDF.text(productName, margin + 20, y);
-        docPDF.text(`$${price.toFixed(2)}`, 135, y); docPDF.text(`$${subtotal}`, 170, y);
+        const subtotal = (price * (item.quantity || 0)).toFixed(2);
+
+        // Si estamos cerca del final de la página, añadimos una nueva y repetimos el header
+        if (y > maxY) {
+          docPDF.addPage();
+          y = 25;
+          addHeader();
+        }
+
+        const name = item.name || "";
+        const productName = name.length > 35 ? name.substring(0, 35) + "..." : name;
+        docPDF.text(String(item.quantity || 0), margin, y);
+        docPDF.text(productName, margin + 20, y);
+        docPDF.text(`$${price.toFixed(2)}`, 135, y);
+        docPDF.text(`$${subtotal}`, 170, y);
         y += 7;
       });
-      y += 3; docPDF.line(margin, y, 200, y); y += 8; docPDF.setFontSize(12);
-      docPDF.text(`TOTAL: $${order.total.toFixed(2)}`, 150, y);
-      const safeClientName = order.client.replace(/[^\w\s]/gi, "_");
+
+      y += 3;
+      if (y > maxY) {
+        docPDF.addPage();
+        y = 25;
+        addHeader();
+      }
+      docPDF.line(margin, y, 200, y);
+      y += 8;
+      docPDF.setFontSize(12);
+      docPDF.text(`TOTAL: $${Number(order.total || 0).toFixed(2)}`, 150, y);
+      const safeClientName = (order.client || "cliente").replace(/[^\w\s]/gi, "_").replace(/\s+/g, "_");
       docPDF.save(`pedido_${safeClientName}_${order.date}.pdf`);
     } catch (error) { console.error("Error al generar PDF:", error); toast.error("No se pudo generar el PDF.");}
   };
