@@ -82,7 +82,7 @@ const OrdersList = () => {
     let q = query(collection(db, "Orders"), orderBy("date", "desc"), orderBy("number", "desc"));
 
     // Aplicar filtros a la consulta de Firestore
-    if (userEmail !== adminEmail) {
+    if (userEmail !== ADMIN_EMAIL) {
       q = query(q, where("vendedorEmail", "==", userEmail));
     } else if (vendedorFiltro) {
       q = query(q, where("vendedorName", "==", vendedorFiltro));
@@ -119,7 +119,7 @@ const OrdersList = () => {
       }, 0);
       setTotalRecaudado(total);
 
-      if (userEmail === adminEmail) {
+      if (userEmail === ADMIN_EMAIL) {
         const uniqueVendedores = [...new Set(ordersData.map(o => o.vendedorName).filter(Boolean))];
         setVendedores(uniqueVendedores);
       }
@@ -156,7 +156,7 @@ const OrdersList = () => {
     setEndDate("");
     setPaymentFilter("all");
     setDeliveryFilter("all");
-    if (userEmail === adminEmail) {
+    if (userEmail === ADMIN_EMAIL) {
       setVendedorFiltro("");
     }
   };
