@@ -133,7 +133,7 @@ const OrdersList = () => {
     
     return () => unsubscribe();
 
-  }, [userEmail, selectedClient, startDate, endDate, paymentFilter, deliveryFilter, vendedorFiltro]);
+  }, [userEmail, selectedClient, startDate, endDate, paymentFilter, deliveryFilter, vendedorFiltro, ADMIN_EMAIL]);
 
   // --- MANEJADORES DE EVENTOS ---
   
