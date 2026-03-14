@@ -16,7 +16,7 @@ export const ProductList = () => {
   const [user] = useAuthState(auth);
 
   // 2. Creamos una variable simple para saber si es admin o no
-  const isAdmin = user?.email === "admin@demo-distribuidora.com";
+  const isAdmin = user?.email === process.env.REACT_APP_ADMIN_EMAIL;;
 
   useEffect(() => {
     setLoading(true);

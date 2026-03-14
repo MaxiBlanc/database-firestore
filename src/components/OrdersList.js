@@ -19,7 +19,7 @@ import { useCart } from "../context/CartContext";
 import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg";
 
 const OrdersList = () => {
-  const adminEmail = "admin@demo-distribuidora.com";
+  const ADMIN_EMAIL = process.env.REACT_APP_ADMIN_EMAIL;
 
   // --- ESTADOS ---
   const [orders, setOrders] = useState([]);
@@ -366,7 +366,7 @@ const OrdersList = () => {
             </select>
         </div>
       </div>
-      {userEmail === adminEmail && (
+      {userEmail === ADMIN_EMAIL && (
         <div className="mb-3">
           <label>Filtrar por vendedor:</label>
           <select className="form-control" value={vendedorFiltro} onChange={(e) => setVendedorFiltro(e.target.value)}>

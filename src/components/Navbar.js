@@ -9,6 +9,7 @@ export const Navbar = () => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const ADMIN_EMAIL = process.env.REACT_APP_ADMIN_EMAIL;
 
   const handleLogout = async () => {
     await signOut(auth);
@@ -73,7 +74,7 @@ export const Navbar = () => {
                   <i className="material-icons align-middle me-2">person_add</i> Cliente
                 </Link>
               </li>
-              {user && user.email === "admin@demo-distribuidora.com" && (
+              {user && user.email === ADMIN_EMAIL && (
   <>
               <li>
                 <Link to="/orderspage" className="dropdown-item" onClick={handleMenuItemClick}>
