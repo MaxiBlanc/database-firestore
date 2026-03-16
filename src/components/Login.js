@@ -22,6 +22,8 @@ export default function Login() {
   return (
     <div className="container mt-5">
       <h2>Iniciar Sesión</h2>
+      <h6>email de prueba: lachispa8mb@gmail.com</h6>
+      <h6>contraseña: Demo1234</h6>
       <form onSubmit={handleLogin}>
         <div className="mb-3">
           <label>Email</label>
