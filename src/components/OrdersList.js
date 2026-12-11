@@ -90,7 +90,9 @@ const OrdersList = () => {
 
     setLoading(true);
     
-    let q = query(collection(db, "Orders"), orderBy("date", "desc"), orderBy("number", "desc"));
+    // Solo filtros de igualdad en Firestore: así no hace falta crear índices
+    // compuestos. El rango de fechas y el orden se aplican en el navegador.
+    let q = query(collection(db, "Orders"));
 
     // Aplicar filtros a la consulta de Firestore
     if (userEmail !== ADMIN_EMAIL) {
@@ -112,15 +114,15 @@ const OrdersList = () => {
         q = query(q, where('entregado', '==', isDelivered));
     }
     
-    if (startDate) {
-        q = query(q, where('date', '>=', startDate));
-    }
-    if (endDate) {
-        q = query(q, where('date', '<=', endDate));
-    }
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const ordersData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const ordersData = snapshot.docs
+        .map(doc => ({ id: doc.id, ...doc.data() }))
+        .filter(order => (!startDate || order.date >= startDate) && (!endDate || order.date <= endDate))
+        .sort((a, b) =>
+          (b.date || "").localeCompare(a.date || "") ||
+          String(b.number || "").localeCompare(String(a.number || ""))
+        );
       setOrders(ordersData);
 
       const total = ordersData.reduce((sum, order) => {
