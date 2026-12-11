@@ -10,9 +10,8 @@ import {
   orderBy,
   onSnapshot,
   doc,
-  getDoc,
+  runTransaction,
   updateDoc,
-  writeBatch,
 } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { useCart } from "../context/CartContext";
@@ -69,6 +68,18 @@ const OrdersList = () => {
     return () => unsubscribe();
   }, []);
 
+  // Lista de vendedores para el filtro del administrador. Se calcula sobre
+  // todos los pedidos (no sobre los filtrados), así el desplegable no se
+  // achica al elegir un vendedor.
+  useEffect(() => {
+    if (userEmail !== ADMIN_EMAIL) return;
+    const unsubscribe = onSnapshot(collection(db, "Orders"), (snapshot) => {
+      const names = snapshot.docs.map(d => d.data().vendedorName).filter(Boolean);
+      setVendedores([...new Set(names)].sort());
+    });
+    return () => unsubscribe();
+  }, [userEmail, ADMIN_EMAIL]);
+
   // Efecto principal para obtener los pedidos filtrados
   useEffect(() => {
     if (!userEmail) {
@@ -119,11 +130,6 @@ const OrdersList = () => {
       }, 0);
       setTotalRecaudado(total);
 
-      if (userEmail === ADMIN_EMAIL) {
-        const uniqueVendedores = [...new Set(ordersData.map(o => o.vendedorName).filter(Boolean))];
-        setVendedores(uniqueVendedores);
-      }
-      
       setLoading(false);
     }, (error) => {
       console.error("Error al suscribirse a los pedidos:", error);
@@ -166,18 +172,17 @@ const OrdersList = () => {
     if (deletingOrderIds.includes(orderId)) return;
     setDeletingOrderIds(prev => [...prev, orderId]);
     try {
-      const batch = writeBatch(db);
-      for (const item of items) {
-        const productRef = doc(db, "Products", item.id);
-        const productSnap = await getDoc(productRef);
-        if (productSnap.exists()) {
-          const newStock = (productSnap.data().stock || 0) + item.quantity;
-          batch.update(productRef, { stock: newStock });
-        }
-      }
-      const orderRef = doc(db, "Orders", orderId);
-      batch.delete(orderRef);
-      await batch.commit();
+      // Transacción: devuelve el stock y borra el pedido de forma atómica.
+      await runTransaction(db, async (transaction) => {
+        const refs = items.map(item => doc(db, "Products", item.id));
+        const snaps = await Promise.all(refs.map(ref => transaction.get(ref)));
+        snaps.forEach((snap, i) => {
+          if (snap.exists()) {
+            transaction.update(refs[i], { stock: (snap.data().stock || 0) + items[i].quantity });
+          }
+        });
+        transaction.delete(doc(db, "Orders", orderId));
+      });
       toast.success("Pedido eliminado y stock actualizado.");
     } catch (error) {
       console.error("Error al eliminar el pedido:", error);

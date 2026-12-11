@@ -3,7 +3,7 @@ import { CartContext } from '../context/CartContext';
 import { toast } from 'react-toastify';
 // Importamos directamente las funciones de Firestore
 import { db, auth } from '../firebase/config';
-import { collection, doc, onSnapshot, query, orderBy, serverTimestamp, writeBatch, getDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, orderBy, serverTimestamp, runTransaction } from 'firebase/firestore';
 import { format } from "date-fns";
 
 // La definición del componente que faltaba
@@ -50,43 +50,43 @@ const Cart = () => {
       return;
     }
     try {
-      const productChecks = await Promise.all(
-        cartItems.map(item => getDoc(doc(db, "Products", item.id)))
-      );
-      for (const productDoc of productChecks) {
-        const productData = productDoc.data();
-        const cartItem = cartItems.find(item => item.id === productDoc.id);
-        if (productData.stock < cartItem.quantity) {
-          toast.error(`Stock insuficiente para ${productData.name}. Solo quedan ${productData.stock}.`);
-          setSaving(false);
-          return;
-        }
-      }
-      const batch = writeBatch(db);
-      const newOrderRef = doc(collection(db, "Orders"));
-      const vendedorName = currentUser.displayName || "Desconocido";
-      const vendedorEmail = currentUser.email || "Desconocido";
-      const orderDetails = {
-        number: newOrderNumber,
-        client: selectedClient.name,
-        clientId: selectedClient.id,
-        date: format(new Date(), "yyyy-MM-dd"),
-        items: cartItems,
-        total: totalAmount(),
-        entregado: false,
-        pagado: false,
-        vendedorName,
-        vendedorEmail,
-        createdAt: serverTimestamp(),
-      };
-      batch.set(newOrderRef, orderDetails);
-      for (const item of cartItems) {
-        const productRef = doc(db, "Products", item.id);
-        const currentStock = productChecks.find(p => p.id === item.id).data().stock;
-        const newStock = currentStock - item.quantity;
-        batch.update(productRef, { stock: newStock });
-      }
-      await batch.commit();
+      // Transacción: lee el stock y lo descuenta de forma atómica. Si dos
+      // vendedores guardan un pedido al mismo tiempo, Firestore reintenta
+      // y nunca deja el stock en negativo.
+      await runTransaction(db, async (transaction) => {
+        const productRefs = cartItems.map(item => doc(db, "Products", item.id));
+        const snaps = await Promise.all(productRefs.map(ref => transaction.get(ref)));
+
+        snaps.forEach((snap, i) => {
+          const item = cartItems[i];
+          if (!snap.exists()) {
+            throw new Error(`El producto ${item.name} ya no existe.`);
+          }
+          const stock = snap.data().stock || 0;
+          if (stock < item.quantity) {
+            throw new Error(`Stock insuficiente para ${item.name}. Solo quedan ${stock}.`);
+          }
+        });
+
+        const newOrderRef = doc(collection(db, "Orders"));
+        transaction.set(newOrderRef, {
+          number: newOrderNumber,
+          client: selectedClient.name,
+          clientId: selectedClient.id,
+          date: format(new Date(), "yyyy-MM-dd"),
+          items: cartItems,
+          total: totalAmount(),
+          entregado: false,
+          pagado: false,
+          vendedorName: currentUser.displayName || "Desconocido",
+          vendedorEmail: currentUser.email || "Desconocido",
+          createdAt: serverTimestamp(),
+        });
+
+        snaps.forEach((snap, i) => {
+          transaction.update(productRefs[i], { stock: snap.data().stock - cartItems[i].quantity });
+        });
+      });
       toast.success("Pedido guardado con éxito!");
       clearCart();
       setNewOrderNumber(format(new Date(), "yyyyMMddHHmmss"));
@@ -94,7 +94,7 @@ const Cart = () => {
       setSearchTerm('');
     } catch (error) {
       console.error("Error al guardar pedido:", error);
-      toast.error("Ocurrió un error al guardar el pedido.");
+      toast.error(error.message || "Ocurrió un error al guardar el pedido.");
     } finally {
       setSaving(false);
     }
