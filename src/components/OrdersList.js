@@ -16,7 +16,7 @@ import {
 } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { useCart } from "../context/CartContext";
-import imagedg from "../WhatsApp Image 2024-11-11 at 07.52.10.jpeg";
+import imagedg from "../logo.jpg";
 
 const OrdersList = () => {
   const ADMIN_EMAIL = process.env.REACT_APP_ADMIN_EMAIL;
